@@ -1,0 +1,33 @@
+{
+  "name": "star-mahjong-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "明星三缺一 — 3D 台灣 16 張麻雀：註冊、單人對電腦、2v2 組隊、原創配樂",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs",
+    "dev": "node scripts/build.mjs && node server.mjs",
+    "test": "node --test tests/engine.test.mjs tests/server.test.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "keywords": [
+    "mahjong",
+    "3d",
+    "threejs",
+    "game",
+    "multiplayer"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

@@ -1,0 +1,56 @@
+# ── 依賴套件 ─────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+jspm_packages/
+
+# ── 建置快取與測試產物 ───────────────────────────────────
+# 註：public/app.js、public/app.css 是刻意提交的建置成品，
+# 讓玩家下載後可直接 npm start，不需要重新建置。
+.cache/
+.vite/
+.eslintcache
+*.tsbuildinfo
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+tests/shots/
+scripts/.font-chars.txt
+
+# ── 執行期資料（會員帳號、工作階段）────────────────────
+data/*.json
+data/*.json.tmp
+data/*.json.*.tmp
+data/*.bak
+!data/.gitkeep
+
+# ── 本機環境變數與秘密 ──────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── 日誌檔 ──────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+
+# ── 作業系統與編輯器 ────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

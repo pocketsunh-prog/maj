@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" role="img" aria-label="小雀 Q 版公仔">
+  <defs>
+    <linearGradient id="pl-body" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff29a"/><stop offset=".45" stop-color="#ffd35e"/><stop offset="1" stop-color="#e78d2e"/></linearGradient>
+    <linearGradient id="pl-belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffceb"/><stop offset="1" stop-color="#ffe7b8"/></linearGradient>
+    <linearGradient id="pl-wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc654"/><stop offset="1" stop-color="#d97a24"/></linearGradient>
+    <linearGradient id="pl-jade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55d5b7"/><stop offset=".55" stop-color="#188f80"/><stop offset="1" stop-color="#0c5b5a"/></linearGradient>
+    <linearGradient id="pl-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4bd"/><stop offset=".5" stop-color="#edc266"/><stop offset="1" stop-color="#a56a2c"/></linearGradient>
+    <linearGradient id="pl-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7b70"/><stop offset="1" stop-color="#b5253c"/></linearGradient>
+    <radialGradient id="pl-blush"><stop offset="0" stop-color="#ff8284" stop-opacity=".7"/><stop offset="1" stop-color="#ff8284" stop-opacity="0"/></radialGradient>
+    <filter id="pl-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="pl-drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#422415" flood-opacity=".3"/></filter>
+  </defs>
+
+  <ellipse cx="120" cy="302" rx="67" ry="10" fill="#2a1515" opacity=".22" filter="url(#pl-soft)"/>
+
+  <!-- 尾羽 -->
+  <g filter="url(#pl-drop)">
+    <path d="M169 213 C194 191 215 192 224 202 C211 205 208 220 194 233 C184 230 175 223 169 213 Z" fill="url(#pl-wing)"/>
+    <path d="M174 220 C198 212 215 218 220 230 C205 227 197 238 184 240 Z" fill="#d9772c"/>
+    <path d="M178 227 C189 229 198 237 195 248 C185 248 178 240 174 234 Z" fill="#b75b24"/>
+    <path d="M204 204 C210 200 217 201 221 203" fill="none" stroke="#ffe7a8" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <!-- 小腳 -->
+  <g stroke="#b76227" stroke-width="4.6" stroke-linecap="round">
+    <path d="M103 264 L103 285 M103 283 L91 294 M103 283 L103 297 M103 283 L115 294" fill="none"/>
+    <path d="M137 264 L137 284 M137 283 L125 294 M137 283 L137 297 M137 283 L149 293" fill="none"/>
+  </g>
+
+  <!-- 圓滾滾身體 -->
+  <g filter="url(#pl-drop)">
+    <path d="M120 83 C171 83 192 129 194 179 C197 232 176 270 120 272 C65 270 45 232 47 179 C49 129 69 83 120 83 Z" fill="url(#pl-body)"/>
+    <ellipse cx="111" cy="199" rx="43" ry="55" fill="url(#pl-belly)" opacity=".95"/>
+    <path d="M64 137 C57 170 57 206 69 238 C64 202 70 170 80 144 Z" fill="#fff3a9" opacity=".6"/>
+    <path d="M161 150 C176 185 173 228 150 255 C166 226 168 190 154 153 Z" fill="#c76b21" opacity=".35"/>
+    <!-- 羽毛紋 -->
+    <g fill="none" stroke="#de8a32" stroke-width="2.2" opacity=".45" stroke-linecap="round"><path d="M62 223 C71 229 80 232 88 231"/><path d="M63 235 C71 240 78 242 84 241"/><path d="M140 243 C149 243 157 239 164 232"/></g>
+  </g>
+
+  <!-- 小領巾 -->
+  <g>
+    <path d="M83 173 C91 184 107 191 120 191 C134 191 151 183 157 172 C151 184 143 194 120 198 C98 194 89 184 83 173 Z" fill="url(#pl-red)" filter="url(#pl-drop)"/>
+    <path d="M93 185 C99 190 105 193 112 195 M148 183 C142 189 136 193 128 196" fill="none" stroke="#ffd1c0" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+    <path d="M108 194 C108 216 113 234 120 252 C127 234 132 215 130 193 C123 199 116 199 108 194 Z" fill="url(#pl-red)"/>
+    <path d="M114 208 C118 208 122 208 125 207" fill="none" stroke="#ffb7a3" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <g transform="translate(120 224)"><path d="M0 -8 L2.4 -2.9 8 -2.2 3.8 1.8 4.8 7.4 0 4.5 -4.8 7.4 -3.8 1.8 -8 -2.2 -2.4 -2.9 Z" fill="url(#pl-gold)" stroke="#fff2b8" stroke-width="1"/></g>
+  </g>
+
+  <!-- 右翅（揮手） -->
+  <g filter="url(#pl-drop)">
+    <path d="M164 185 C181 174 197 154 199 137 C201 124 190 118 180 130 C180 146 166 160 150 170 Z" fill="url(#pl-wing)"/>
+    <path d="M177 129 C184 120 194 119 198 126 C195 134 188 138 183 146 C177 150 171 146 171 139 C172 135 174 132 177 129 Z" fill="#ffd75f"/>
+    <path d="M183 131 C188 133 190 138 187 143" fill="none" stroke="#ba6825" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <!-- 左翅抱發財牌 -->
+  <g filter="url(#pl-drop)">
+    <path d="M72 191 C57 200 45 219 46 238 C47 250 60 254 70 243 C73 227 83 215 95 206 Z" fill="url(#pl-wing)"/>
+    <g transform="translate(38 195) rotate(-9)">
+      <rect x="1" y="1" width="49" height="67" rx="11" fill="#0d7762"/>
+      <rect x="0" y="0" width="49" height="65" rx="11" fill="#fff8e5" stroke="#e9d5ac" stroke-width="1.8"/>
+      <rect x="4.5" y="4.5" width="40" height="54" rx="7" fill="none" stroke="#eadcbc" stroke-width="1.2"/>
+      <text x="24.5" y="46" text-anchor="middle" font-family="'Noto Serif TC',serif" font-weight="900" font-size="35" fill="#149681">發</text>
+      <path d="M10 11 C18 7 31 7 39 10" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <path d="M49 225 C53 213 64 207 74 213 C82 221 78 239 65 245 C55 243 49 236 49 225 Z" fill="#ffca55" stroke="#dc8a2e" stroke-width="1.4"/>
+    <path d="M57 224 C63 223 69 228 68 235" fill="none" stroke="#b96822" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <!-- 臉 -->
+  <ellipse cx="80" cy="146" rx="19" ry="10" fill="url(#pl-blush)"/>
+  <ellipse cx="160" cy="146" rx="19" ry="10" fill="url(#pl-blush)"/>
+  <!-- 眼部白斑 -->
+  <path d="M79 119 C86 106 109 105 116 117 C117 128 111 136 98 136 C86 136 76 128 79 119 Z" fill="#fff4c4" opacity=".72"/>
+  <path d="M124 117 C131 105 154 106 161 119 C164 128 154 136 142 136 C129 136 123 128 124 117 Z" fill="#fff4c4" opacity=".72"/>
+  <!-- 大眼睛 -->
+  <ellipse cx="98" cy="125" rx="10.5" ry="13" fill="#3b231c"/>
+  <ellipse cx="142" cy="125" rx="10.5" ry="13" fill="#3b231c"/>
+  <ellipse cx="98" cy="128" rx="6.3" ry="8" fill="#5f3321"/>
+  <ellipse cx="142" cy="128" rx="6.3" ry="8" fill="#5f3321"/>
+  <circle cx="94" cy="119" r="4" fill="#fff"/><circle cx="138" cy="119" r="4" fill="#fff"/>
+  <circle cx="103" cy="133" r="2" fill="#ffe9b5"/><circle cx="147" cy="133" r="2" fill="#ffe9b5"/>
+  <path d="M82 116 C88 108 102 105 112 110" fill="none" stroke="#6f3d25" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M128 110 C138 105 152 108 158 116" fill="none" stroke="#6f3d25" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- 腮紅小線 -->
+  <path d="M68 151 l3 -4 M75 153 l3 -5 M78 160 l3 -5 M165 150 l-3 -4 M159 153 l-3 -5 M156 160 l-3 -5" stroke="#ff9b8e" stroke-width="2.2" stroke-linecap="round" opacity=".65"/>
+  <!-- 小嘴 -->
+  <path d="M111 147 C116 143 120 147 124 147 C129 147 132 143 137 147 C135 156 129 162 123 163 C116 162 112 156 111 147 Z" fill="#e96b49"/>
+  <path d="M115 152 C119 154 125 155 132 151 C129 158 124 160 120 159 C117 157 116 155 115 152 Z" fill="#ffb183"/>
+  <path d="M119 143 C121 141 124 141 126 143" fill="none" stroke="#b55a29" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- 綠色小帽與頭羽 -->
+  <g filter="url(#pl-drop)">
+    <path d="M85 88 C84 58 105 40 128 44 C149 48 163 68 159 92 C137 81 106 81 85 88 Z" fill="url(#pl-jade)"/>
+    <path d="M88 86 C108 76 137 76 159 88 L162 98 C141 88 108 88 86 98 Z" fill="url(#pl-gold)"/>
+    <path d="M102 57 C111 49 122 47 132 50 C140 52 146 58 150 64 C135 57 117 56 102 63 Z" fill="#9bf2de" opacity=".42"/>
+    <circle cx="123" cy="36" r="8" fill="url(#pl-gold)" stroke="#fff1b5" stroke-width="1.2"/>
+    <circle cx="123" cy="36" r="3.2" fill="#fff3bf"/>
+    <g transform="translate(108 64)"><rect x="0" y="0" width="24" height="19" rx="5" fill="url(#pl-gold)"/><rect x="2.5" y="2.5" width="19" height="14" rx="3.5" fill="#0d7868"/><text x="12" y="14" text-anchor="middle" font-family="'Noto Serif TC',serif" font-weight="900" font-size="11.5" fill="#fff0b4">雀</text></g>
+  </g>
+  <path d="M120 46 C118 33 124 24 134 19 C135 29 132 38 127 46 Z" fill="url(#pl-wing)"/>
+  <path d="M115 46 C108 36 100 32 92 31 C97 40 103 45 110 49 Z" fill="url(#pl-wing)"/>
+
+  <!-- 亮晶晶 -->
+  <g fill="#ffe59b">
+    <path d="M31 98 l2.4 5.8 5.8 2.4 -5.8 2.4 -2.4 5.8 -2.4 -5.8 -5.8 -2.4 5.8 -2.4z"/>
+    <path d="M211 158 l2 4.8 4.8 2 -4.8 2 -2 4.8 -2 -4.8 -4.8 -2 4.8 -2z" opacity=".8"/>
+  </g>
+</svg>

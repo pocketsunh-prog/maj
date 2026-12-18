@@ -1,8 +1,8 @@
 {
   "name": "star-mahjong-3d",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "明星三缺一 — 3D 台灣 16 張麻雀：註冊、單人對電腦、2v2 組隊、大牌學堂、原創配樂",
+  "description": "明星三缺一 — 3D 網頁版 + Android Q雀版：台灣 16 張麻雀、Q版明星公仔、搞笑語音、大牌心願、好友四人房",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -11,8 +11,10 @@
     "build": "node scripts/build.mjs",
     "start": "node server.mjs",
     "dev": "node scripts/build.mjs && node server.mjs",
-    "test": "node --test tests/engine.test.mjs tests/academy.test.mjs tests/server.test.mjs",
-    "test:e2e": "node tests/e2e.mjs"
+    "build:android:web": "node scripts/build-android.mjs",
+    "test": "node --test tests/engine.test.mjs tests/academy.test.mjs tests/android-logic.test.mjs tests/server.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:android": "node tests/android-e2e.mjs"
   },
   "keywords": [
     "mahjong",

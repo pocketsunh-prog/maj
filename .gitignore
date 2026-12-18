@@ -54,3 +54,11 @@ $RECYCLE.BIN/
 *.swp
 *.swo
 *~
+
+# Android / Gradle build output and QA scratch files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+android/qa/

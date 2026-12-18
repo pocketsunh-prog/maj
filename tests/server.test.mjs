@@ -743,3 +743,70 @@ test('大牌學堂：學習模式完成大四喜、教練鎖住必要牌；簡�
     await cleanup();
   }
 });
+
+test('Android Q雀連線房 API：CORS 預檢、免註冊雀士、四人各自計分房與 AI 補位', async () => {
+  const { cleanup, baseUrl } = await startTestServer({ fast: true });
+  let client;
+  try {
+    const preflight = await fetch(`${baseUrl}/api/guest`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'null',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), '*');
+    assert.match(preflight.headers.get('access-control-allow-headers') || '', /Content-Type/i);
+    assert.match(preflight.headers.get('access-control-allow-methods') || '', /POST/);
+
+    const res = await fetch(`${baseUrl}/api/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'null' },
+      body: JSON.stringify({ nickname: 'Q雀', avatar: 'jade' }),
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    const guest = await res.json();
+    assert.equal(guest.guest, true);
+    assert.ok(guest.token);
+    assert.equal(guest.user.nickname, 'Q雀');
+    assert.match(guest.user.account, /^q_[0-9a-f]{12}$/);
+
+    const bad = await fetch(`${baseUrl}/api/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nickname: 'a' }),
+    });
+    assert.equal(bad.status, 400);
+    assert.match((await bad.json()).error, /2–12/);
+
+    client = await Client.connect(baseUrl, guest.token);
+    client.send({ type: 'room:create', teamMode: false });
+    await waitUntil(() => client.room?.code, { label: 'FFA room created' });
+    assert.equal(client.room.teamMode, false);
+    assert.equal(client.room.seats[0].name, 'Q雀');
+    assert.equal(client.room.seats[0].isAI, false);
+
+    for (let i = 0; i < 3; i++) client.send({ type: 'room:addBot' });
+    await waitUntil(() => client.room.seats.filter((s) => s.occupied).length === 4, { label: '3 AI fill' });
+    assert.equal(client.room.seats.filter((s) => s.isAI).length, 3);
+    assert.equal(client.room.seats.filter((s) => s.occupied).length, 4);
+
+    client.send({ type: 'room:start' });
+    await waitUntil(() => client.game?.meta?.modeKind === 'online', { label: 'FFA game start' });
+    assert.equal(client.game.meta.teamMode, false);
+    assert.equal(client.game.view.teamMode, false);
+    assert.equal(client.game.meta.academy, null);
+    assert.equal(client.game.meta.code, client.room.code);
+    assert.equal(client.game.view.hand.length, 17);
+    assert.deepEqual(
+      client.game.room.seats.filter((s) => s.occupied).map((s) => s.isAI),
+      [false, true, true, true],
+    );
+  } finally {
+    client?.close();
+    await cleanup();
+  }
+});

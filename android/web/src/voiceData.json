@@ -1,0 +1,318 @@
+{
+  "manni": {
+    "label": "曼妮",
+    "lines": {
+      "greet": [
+        {
+          "text": "哎呀，靚仔靚女們，今晚誰要陪本小姐摸兩圈呀？",
+          "file": "audio/voice/manni_greet_0.mp3"
+        },
+        {
+          "text": "本小姐今晚手氣旺到發光，你們可要小心囉～",
+          "file": "audio/voice/manni_greet_1.mp3"
+        }
+      ],
+      "taunt": [
+        {
+          "text": "哎喲，你這手牌，是想走藝術路線嗎？",
+          "file": "audio/voice/manni_taunt_0.mp3"
+        },
+        {
+          "text": "別急別急，讓本小姐先替你數數還剩幾張好牌。",
+          "file": "audio/voice/manni_taunt_1.mp3"
+        }
+      ],
+      "discard": [
+        {
+          "text": "這張送你了，不用謝，記得欠我一個人情喔。",
+          "file": "audio/voice/manni_discard_0.mp3"
+        },
+        {
+          "text": "哎呀，不小心打太好，我怕你們跟不上呢。",
+          "file": "audio/voice/manni_discard_1.mp3"
+        },
+        {
+          "text": "這張牌，本小姐可是忍痛割愛。",
+          "file": "audio/voice/manni_discard_2.mp3"
+        }
+      ],
+      "peng": [
+        {
+          "text": "碰！這張牌，我可是等你等很久了。",
+          "file": "audio/voice/manni_peng_0.mp3"
+        }
+      ],
+      "gang": [
+        {
+          "text": "槓！姐妹們，掌聲在哪裡？",
+          "file": "audio/voice/manni_gang_0.mp3"
+        }
+      ],
+      "hu": [
+        {
+          "text": "胡牌啦～多謝各位鄉親父老，掌聲送給我！",
+          "file": "audio/voice/manni_hu_0.mp3"
+        },
+        {
+          "text": "自摸！哎呀，拍手就好，不要太崇拜我。",
+          "file": "audio/voice/manni_hu_1.mp3"
+        }
+      ],
+      "lose": [
+        {
+          "text": "哼，這局只是本小姐的時尚失誤，下一局走著瞧。",
+          "file": "audio/voice/manni_lose_0.mp3"
+        }
+      ],
+      "draw": [
+        {
+          "text": "流局？緣分這種東西，果然勉強不來。",
+          "file": "audio/voice/manni_draw_0.mp3"
+        }
+      ],
+      "easy": [
+        {
+          "text": "心願清單收到！今晚就來做一副讓全場尖叫的大牌。",
+          "file": "audio/voice/manni_easy_0.mp3"
+        }
+      ]
+    }
+  },
+  "dabao": {
+    "label": "大寶",
+    "lines": {
+      "greet": [
+        {
+          "text": "哈囉哈囉！我是大寶，人稱雀壇開心果！",
+          "file": "audio/voice/dabao_greet_0.mp3"
+        },
+        {
+          "text": "來來來，別客氣，輸了算我的……才怪啦！",
+          "file": "audio/voice/dabao_greet_1.mp3"
+        }
+      ],
+      "taunt": [
+        {
+          "text": "你這個牌，看起來很有創意，可惜沒有分數！",
+          "file": "audio/voice/dabao_taunt_0.mp3"
+        },
+        {
+          "text": "淡定淡定，大寶我今天的運氣還沒睡醒。",
+          "file": "audio/voice/dabao_taunt_1.mp3"
+        }
+      ],
+      "discard": [
+        {
+          "text": "嘿，這張不是送的，是借你放在牌河裡展覽。",
+          "file": "audio/voice/dabao_discard_0.mp3"
+        },
+        {
+          "text": "這張牌我先溜了，你慢慢研究！",
+          "file": "audio/voice/dabao_discard_1.mp3"
+        },
+        {
+          "text": "哎喲，肚子餓了，打張牌墊墊胃。",
+          "file": "audio/voice/dabao_discard_2.mp3"
+        }
+      ],
+      "peng": [
+        {
+          "text": "碰！哇哈哈，這下中了吧！",
+          "file": "audio/voice/dabao_peng_0.mp3"
+        }
+      ],
+      "gang": [
+        {
+          "text": "槓！全場注意，大寶要起飛啦！",
+          "file": "audio/voice/dabao_gang_0.mp3"
+        }
+      ],
+      "hu": [
+        {
+          "text": "自摸！哈哈，今晚宵夜我請，你們付錢！",
+          "file": "audio/voice/dabao_hu_0.mp3"
+        },
+        {
+          "text": "胡了胡了！掌聲不用太大，我聽得到！",
+          "file": "audio/voice/dabao_hu_1.mp3"
+        }
+      ],
+      "lose": [
+        {
+          "text": "哎呀，沒關係，我是戰略性讓賽，下局一定贏！",
+          "file": "audio/voice/dabao_lose_0.mp3"
+        }
+      ],
+      "draw": [
+        {
+          "text": "流局喔，那就算我們一起去喝杯茶吧。",
+          "file": "audio/voice/dabao_draw_0.mp3"
+        }
+      ],
+      "easy": [
+        {
+          "text": "大牌心願？包在我身上，發財這種事我最熟！",
+          "file": "audio/voice/dabao_easy_0.mp3"
+        }
+      ]
+    }
+  },
+  "zhou": {
+    "label": "周先生",
+    "lines": {
+      "greet": [
+        {
+          "text": "各位雀友，老夫夜觀星象，今晚是一個輸贏看實力的夜晚。",
+          "file": "audio/voice/zhou_greet_0.mp3"
+        },
+        {
+          "text": "喝茶、看牌、算人心，這才是高級玩家的修養。",
+          "file": "audio/voice/zhou_greet_1.mp3"
+        }
+      ],
+      "taunt": [
+        {
+          "text": "根據我的計算，你剛才那張牌，機率上是在為我鋪路。",
+          "file": "audio/voice/zhou_taunt_0.mp3"
+        },
+        {
+          "text": "別緊張，老夫的牌品，跟我的茶一樣溫和……才怪。",
+          "file": "audio/voice/zhou_taunt_1.mp3"
+        }
+      ],
+      "discard": [
+        {
+          "text": "這張牌，看完你就明白什麼叫情報。",
+          "file": "audio/voice/zhou_discard_0.mp3"
+        },
+        {
+          "text": "請用茶，牌我就先放在這裡了。",
+          "file": "audio/voice/zhou_discard_1.mp3"
+        },
+        {
+          "text": "年輕人，這張牌的水很深，你把握不住。",
+          "file": "audio/voice/zhou_discard_2.mp3"
+        }
+      ],
+      "peng": [
+        {
+          "text": "碰。意料之內，請勿驚慌。",
+          "file": "audio/voice/zhou_peng_0.mp3"
+        }
+      ],
+      "gang": [
+        {
+          "text": "槓。這叫知識的力量。",
+          "file": "audio/voice/zhou_gang_0.mp3"
+        }
+      ],
+      "hu": [
+        {
+          "text": "承讓承讓，知識就是力量，運氣也是。",
+          "file": "audio/voice/zhou_hu_0.mp3"
+        },
+        {
+          "text": "自摸。哎呀，老夫一個不小心，又把你們看穿了。",
+          "file": "audio/voice/zhou_hu_1.mp3"
+        }
+      ],
+      "lose": [
+        {
+          "text": "哼，失算。下一局我會把這口茶喝完再來。",
+          "file": "audio/voice/zhou_lose_0.mp3"
+        }
+      ],
+      "draw": [
+        {
+          "text": "和局，也好，大家回去反省一下牌技。",
+          "file": "audio/voice/zhou_draw_0.mp3"
+        }
+      ],
+      "easy": [
+        {
+          "text": "大牌養成計畫，開始。老夫負責喝采，你負責自摸。",
+          "file": "audio/voice/zhou_easy_0.mp3"
+        }
+      ]
+    }
+  },
+  "honghong": {
+    "label": "紅紅",
+    "lines": {
+      "greet": [
+        {
+          "text": "衝呀衝呀！紅紅要贏錢買奶茶～",
+          "file": "audio/voice/honghong_greet_0.mp3"
+        },
+        {
+          "text": "今天的手氣紅到發光，你們的雀幣準備好了嗎？",
+          "file": "audio/voice/honghong_greet_1.mp3"
+        }
+      ],
+      "taunt": [
+        {
+          "text": "嘿嘿，這局看起來有人要請喝珍珠奶茶囉～",
+          "file": "audio/voice/honghong_taunt_0.mp3"
+        },
+        {
+          "text": "別怕別怕，紅紅會留一點零錢給你的！",
+          "file": "audio/voice/honghong_taunt_1.mp3"
+        }
+      ],
+      "discard": [
+        {
+          "text": "這張給你，快說謝謝紅紅姊姊！",
+          "file": "audio/voice/honghong_discard_0.mp3"
+        },
+        {
+          "text": "打出去！不要問，問就是策略！",
+          "file": "audio/voice/honghong_discard_1.mp3"
+        },
+        {
+          "text": "哎呀手滑！不是啦，是戰術性手滑！",
+          "file": "audio/voice/honghong_discard_2.mp3"
+        }
+      ],
+      "peng": [
+        {
+          "text": "碰碰！這張牌跟我超有緣分的啦！",
+          "file": "audio/voice/honghong_peng_0.mp3"
+        }
+      ],
+      "gang": [
+        {
+          "text": "槓下去！全場尖叫聲借我一下！",
+          "file": "audio/voice/honghong_gang_0.mp3"
+        }
+      ],
+      "hu": [
+        {
+          "text": "哇嗚～自摸！紅紅的手氣根本是彩虹等級！",
+          "file": "audio/voice/honghong_hu_0.mp3"
+        },
+        {
+          "text": "胡牌！奶茶加珍珠，今天喝三杯！",
+          "file": "audio/voice/honghong_hu_1.mp3"
+        }
+      ],
+      "lose": [
+        {
+          "text": "嗚嗚，沒關係，紅紅下局要火力全開！",
+          "file": "audio/voice/honghong_lose_0.mp3"
+        }
+      ],
+      "draw": [
+        {
+          "text": "流局？那好吧，我們一起喝奶茶冷靜冷靜。",
+          "file": "audio/voice/honghong_draw_0.mp3"
+        }
+      ],
+      "easy": [
+        {
+          "text": "大牌心願開單！紅紅的夢想是做一副嚇死大家的大牌！",
+          "file": "audio/voice/honghong_easy_0.mp3"
+        }
+      ]
+    }
+  }
+}

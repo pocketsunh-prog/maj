@@ -157,6 +157,8 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
   '.map': 'application/json',
 };
 
@@ -226,6 +228,7 @@ export function createGameServer(options = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(body),
       'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
       ...securityHeaders(),
     });
     res.end(body);
@@ -291,6 +294,35 @@ export function createGameServer(options = {}) {
     const token = newSession(db, user.id);
     save();
     return { token, user: publicUser(user) };
+  }
+
+  /** Android／Q雀版好友連線房：免註冊的臨時雀士，只為即時房間建立工作階段。 */
+  function handleGuest(body) {
+    const nickname = sanitizeNickname(body?.nickname) || '雀友';
+    if (nickname.length < 2 || nickname.length > 12) {
+      throw makeHttpError(400, '牌桌暱稱需為 2–12 個字。');
+    }
+    const avatar = AVATARS.includes(body?.avatar) ? body.avatar : 'jade';
+    let account;
+    do {
+      account = `q_${crypto.randomBytes(6).toString('hex')}`;
+    } while (db.users.some((u) => u.account === account));
+    const now = new Date().toISOString();
+    const user = {
+      id: newId('u'),
+      account,
+      nickname,
+      avatar,
+      guest: true,
+      coins: 10000,
+      stats: { games: 0, wins: 0, teamWins: 0, selfDraws: 0, bestHand: 0 },
+      createdAt: now,
+      lastSeenAt: now,
+    };
+    db.users.push(user);
+    const token = newSession(db, user.id);
+    save();
+    return { status: 201, payload: { token, user: publicUser(user), guest: true } };
   }
 
   function updateStats(user, { delta, won, zimo, tai, teamMode }) {
@@ -1121,6 +1153,17 @@ export function createGameServer(options = {}) {
   // ------------------------------------------------------------------
   async function handleApi(req, res, url) {
     const p = url.pathname;
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Max-Age': '600',
+        ...securityHeaders(),
+      });
+      res.end();
+      return;
+    }
     if (req.method === 'GET' && p === '/api/health') {
       sendJson(res, 200, { ok: true, name: '明星三缺一', rooms: rooms.size, time: Date.now() });
       return;
@@ -1128,6 +1171,12 @@ export function createGameServer(options = {}) {
     if (req.method === 'POST' && p === '/api/register') {
       const body = await readBody(req);
       const out = handleRegister(body);
+      sendJson(res, out.status, out.payload);
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/guest') {
+      const body = await readBody(req);
+      const out = handleGuest(body);
       sendJson(res, out.status, out.payload);
       return;
     }

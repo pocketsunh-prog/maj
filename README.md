@@ -6,7 +6,30 @@
 
 ![明星三缺一 登入頁](docs/screenshots/auth-1440.png)
 
-## 遊戲畫面
+## 📱 Android Q雀版（2D Q版公仔・已出 APK）
+
+**下載：[q-mahjong-android-v1.0.0.apk](dist/android/q-mahjong-android-v1.0.0.apk)**（2.8 MB・Android 7.0+・直向）  
+詳細玩法、建置、連線與語音說明：[android/README.md](android/README.md)
+
+同一個 repo 新增了獨立 Android 版：精緻 **2D Q版公仔**（曼妮、大寶、周先生、紅紅＋麻雀「小雀」）、深翡翠歌廳牌桌與卡片式手機介面；**原創 BGM × 2＋搞笑神經語音對話 × 56 句（字幕同步）**；**經典四人檯**（你＋3 明星 AI）；**大牌心願・簡易模式**（十三幺、大四喜、小四喜、大三元、字一色、清一色：開局已接近完成，好運摸牌＋教練提示一按自摸）；**好友連線・四人房**（4 碼房號、最多 4 真人、空位可補 AI 明星）；**雀幣模擬金錢**（胡牌 = 台數×10＋自摸紅利＋大牌加成，輸／流局不扣）；暱稱、雀幣、積分、設定與紀錄全部存在手機 **SharedPreferences**，離線可玩。
+
+| Android 開場 | Android 大廳 | 大牌心願選課 |
+| --- | --- | --- |
+| <img src="docs/android/landing.png" alt="Android 開場" width="220" /> | <img src="docs/android/home.png" alt="Android 大廳" width="220" /> | <img src="docs/android/lessons.png" alt="大牌心願選課" width="220" /> |
+
+| 大四喜・簡易模式對局 | 大四喜達成（+1,395 雀幣） | 好友四人房（Android WebView 連線） |
+| --- | --- | --- |
+| <img src="docs/android/game-big-four.png" alt="大四喜對局" width="220" /> | <img src="docs/android/result-big-four.png" alt="大四喜結算" width="220" /> | <img src="docs/android/game-online.png" alt="好友四人房" width="220" /> |
+
+> 截圖全部來自 Android 14 模擬器實際安裝 APK（1080×2400）。好友四人房以本 repo 的 Node WebSocket 房間伺服器即時同步（區網 `http://<電腦IP>:8080`；模擬器預設 `10.0.2.2:8080`）；本質是房間伺服器連線而非無伺服器 P2P。語音為 **AI 神經語音合成（TTS）預錄對白**，不是真人錄音。雀幣純娛樂，不可兌現。
+
+```powershell
+npm run build:android:web              # 打包 Q版 WebView 內容
+npm run test:android                   # Android Q雀 E2E（4/4）
+cd android; .\gradlew.bat assembleRelease
+```
+
+## 網頁版遊戲畫面（3D）
 
 | 大廳 | 3D 牌桌 |
 | --- | --- |
@@ -146,12 +169,18 @@ npm start
 │  └─ audio.js                 Web Audio 原創 BGM 排程器與音效
 ├─ public/                     建置後的前端、字型、favicon、index.html
 ├─ scripts/build.mjs           esbuild 建置腳本
+├─ scripts/build-android.mjs   Android Q雀 WebView 建置腳本
+├─ android/                    Android Q雀版：web assets、MainActivity、Gradle、語音與圖示
+├─ dist/android/               已建置的 Q雀 APK
 ├─ tests/
 │  ├─ engine.test.mjs          規則、計台、AI 模擬測試
 │  ├─ academy.test.mjs         十三幺／大四喜／小四喜計台與六堂教案完整模擬
 │  ├─ server.test.mjs          REST / WebSocket / 房間 / 逾時整合測試
-│  └─ e2e.mjs                  Playwright 瀏覽器端對端測試
-├─ docs/screenshots/           README 與展示截圖
+│  ├─ android-logic.test.mjs   Android 獎勵／本機牌局純邏輯測試
+│  ├─ android-e2e.mjs          Android Q雀介面 Playwright E2E
+│  └─ e2e.mjs                  網頁版 Playwright 瀏覽器端對端測試
+├─ docs/screenshots/           網頁版 README 與展示截圖
+├─ docs/android/               Android Q版實機截圖
 ├─ start-game.bat              Windows 啟動器
 ├─ THIRD_PARTY_NOTICES.md      第三方套件與字型說明
 └─ data/                       執行時產生的帳號資料（db.json，不進版控）
@@ -168,8 +197,9 @@ npm start
 ## 測試
 
 ```bash
-npm test          # Node 單元 + 伺服器整合測試（31 個）
+npm test          # Node 單元 + 伺服器整合測試（38 個；含 Android 獎勵／本機牌局／guest API）
 npm run test:e2e  # Playwright 瀏覽器端對端測試（6 個劇本）
+npm run test:android  # Android Q雀介面 E2E（4 個劇本；Chrome／Edge headless）
 ```
 
 - `npm test` 涵蓋：136 張牌／開局張數、和牌判斷、台數與零和計分、吃碰槓的合法性、多家可胡優先順序、個人視圖資訊隱藏、**400 局 AI 全自動模擬**（牌數守恆、不卡局；本次結果 398 勝／2 流局）、十三幺／大四喜／小四喜計台、六堂大牌教案的起手合法性與完整自摸模擬、教練建議棄牌、必要牌判斷、動態好運摸牌後備、會員 API、單人／組隊練習、大牌學堂學習模式與簡易模式（含必要牌被擋、重新開始、戰績寫入）、好友房間、離開託管、逾時自動出牌。
@@ -181,6 +211,7 @@ npm run test:e2e  # Playwright 瀏覽器端對端測試（6 個劇本）
   5. 手機版（390×844）：不橫向溢出、手牌快捷列換行、選牌與打出、玩家面板不重疊。
   6. 大牌學堂：大廳入口與六堂選課彈窗、學習模式做大四喜（必要牌被擋、教練提示、教練目標卡、完整自摸結算 49 台）、簡易模式做十三幺（自由打出必要牌、完整自摸結算、再練一次）。
 - 若 Chrome 不在預設路徑，設定 `CHROME_PATH` 環境變數即可。測試時使用 `?lite=1` 與關閉音效輸出，不影響產品程式碼。
+- `npm run test:android`（390×844 直式）：開場／大廳／BGM／語音／設定與本機存檔；大牌心願大四喜由提示選牌一路自摸，49 台獎勵 +1,395 雀幣與重新載入持久化；經典四人檯完整一局；好友四人房兩位真人建房＋加入、補 2 位 AI、同步開局與出牌。另以 Android 14 模擬器實際安裝 release APK、adb 觸控、SharedPreferences 重開驗證與 Android WebView 連線房測試，詳見 [android/README.md](android/README.md)。
 
 ## 規則範圍與已知限制
 

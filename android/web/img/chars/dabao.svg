@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" role="img" aria-label="大寶 Q 版公仔">
+  <defs>
+    <linearGradient id="db-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe8c9"/><stop offset=".6" stop-color="#ffd0a1"/><stop offset="1" stop-color="#e9a370"/></linearGradient>
+    <linearGradient id="db-hair" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#68402e"/><stop offset=".5" stop-color="#382017"/><stop offset="1" stop-color="#1d100b"/></linearGradient>
+    <linearGradient id="db-jacket" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ffac5e"/><stop offset=".42" stop-color="#f1673e"/><stop offset="1" stop-color="#b7362d"/></linearGradient>
+    <linearGradient id="db-sleeve" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9551"/><stop offset="1" stop-color="#c5422e"/></linearGradient>
+    <linearGradient id="db-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff5bc"/><stop offset=".5" stop-color="#efc15f"/><stop offset="1" stop-color="#a46b2e"/></linearGradient>
+    <linearGradient id="db-teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ecbb3"/><stop offset="1" stop-color="#146d69"/></linearGradient>
+    <linearGradient id="db-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e2"/><stop offset="1" stop-color="#edcb9d"/></linearGradient>
+    <linearGradient id="db-shoe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e6"/><stop offset="1" stop-color="#e9d2ad"/></linearGradient>
+    <radialGradient id="db-blush"><stop offset="0" stop-color="#ff8e6e" stop-opacity=".7"/><stop offset="1" stop-color="#ff8e6e" stop-opacity="0"/></radialGradient>
+    <filter id="db-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="db-drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#3a2014" flood-opacity=".3"/></filter>
+  </defs>
+
+  <ellipse cx="120" cy="300" rx="78" ry="10" fill="#1c0e10" opacity=".25" filter="url(#db-soft)"/>
+
+  <!-- 褲子與大波鞋 -->
+  <g filter="url(#db-drop)">
+    <path d="M86 244 C80 258 82 272 82 286 L113 286 C114 272 116 258 117 244 Z" fill="#184d59"/>
+    <path d="M124 244 C125 258 126 272 126 286 L158 286 C157 271 158 257 154 244 Z" fill="#184d59"/>
+    <path d="M86 268 C96 273 108 272 115 268 M125 268 C134 273 148 272 156 267" fill="none" stroke="#35b6a3" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+    <!-- 左鞋 -->
+    <path d="M76 282 C76 273 87 268 111 271 L115 284 C116 294 110 299 89 299 C76 299 69 294 76 282 Z" fill="url(#db-shoe)"/>
+    <path d="M78 283 C93 276 108 277 114 283 L113 291 C103 295 90 296 79 291 Z" fill="#f06a3a"/>
+    <path d="M84 283 L96 279 M89 286 L104 281 M99 290 L109 286" stroke="#fff2d5" stroke-width="2" stroke-linecap="round"/>
+    <path d="M70 296 C84 301 108 301 118 294 L116 300 C104 305 82 304 71 299 Z" fill="#7a4127" opacity=".5"/>
+    <!-- 右鞋 -->
+    <path d="M124 282 L127 273 C138 271 160 270 169 280 C177 291 170 298 155 299 C135 300 123 296 124 289 Z" fill="url(#db-shoe)"/>
+    <path d="M129 282 C142 278 158 279 168 286 L166 293 C155 296 139 294 128 290 Z" fill="#f06a3a"/>
+    <path d="M134 285 L146 281 M143 287 L156 282 M153 290 L164 286" stroke="#fff2d5" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="163" cy="287" r="3" fill="url(#db-gold)"/>
+  </g>
+
+  <!-- 寬版飛行外套 -->
+  <g filter="url(#db-drop)">
+    <path d="M73 177 C55 195 54 226 64 247 C74 264 98 268 120 268 C143 268 168 263 177 244 C185 223 184 194 167 177 C148 164 93 163 73 177 Z" fill="url(#db-jacket)"/>
+    <!-- 高光與皺褶 -->
+    <path d="M78 190 C70 206 68 226 73 243 C75 223 82 206 94 190 Z" fill="#ffd18c" opacity=".36"/>
+    <path d="M163 189 C174 208 177 227 168 244 C168 225 161 210 152 196 Z" fill="#8d2825" opacity=".36"/>
+    <path d="M120 170 L120 264" stroke="#8c2e27" stroke-width="2.4" opacity=".7"/>
+    <path d="M121 180 L121 258" stroke="#ffe3a0" stroke-width="1.4" stroke-dasharray="3 5" opacity=".7"/>
+    <!-- 腰帶與口袋 -->
+    <path d="M66 241 C91 251 148 252 174 241 L174 253 C152 264 91 266 66 253 Z" fill="url(#db-teal)"/>
+    <rect x="109" y="245" width="23" height="15" rx="4" fill="url(#db-gold)"/>
+    <rect x="114" y="249" width="13" height="7" rx="2" fill="#8b5b22"/>
+    <path d="M82 226 C88 234 100 236 107 229 M134 229 C142 236 154 233 160 225" fill="none" stroke="#8d2b25" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="87" cy="214" r="6" fill="url(#db-gold)" stroke="#a7712c" stroke-width="1.5"/><path d="M84 214 l2 2 4-5" fill="none" stroke="#8d5a26" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- 毛茸茸的奶油領 -->
+  <path d="M79 167 C77 157 89 151 100 160 C104 166 106 172 102 180 C94 184 80 180 79 167 Z" fill="url(#db-cream)" filter="url(#db-drop)"/>
+  <path d="M161 167 C163 157 151 151 140 160 C136 166 134 172 138 180 C146 184 160 180 161 167 Z" fill="url(#db-cream)" filter="url(#db-drop)"/>
+  <g fill="#d2a777" opacity=".6"><circle cx="86" cy="168" r="2"/><circle cx="94" cy="173" r="1.7"/><circle cx="152" cy="168" r="2"/><circle cx="145" cy="173" r="1.7"/></g>
+
+  <!-- 金鏈與「發」吊牌 -->
+  <g>
+    <path d="M97 166 C100 190 108 201 120 202 C132 200 140 190 143 166" fill="none" stroke="#9e6428" stroke-width="6" stroke-linecap="round" opacity=".55" transform="translate(0 2)"/>
+    <path d="M97 166 C100 190 108 201 120 202 C132 200 140 190 143 166" fill="none" stroke="url(#db-gold)" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="1 8"/>
+    <g transform="translate(103 192) rotate(-6)"><rect width="34" height="26" rx="7" fill="url(#db-gold)" stroke="#ffeab1" stroke-width="1.3"/><rect x="3.5" y="3.5" width="27" height="19" rx="4.5" fill="#139177"/><text x="17" y="18.5" text-anchor="middle" font-size="16" font-weight="900" font-family="'Noto Serif TC',serif" fill="#fff2ba">發</text></g>
+  </g>
+
+  <!-- 左臂：舉起大拇指 -->
+  <g filter="url(#db-drop)">
+    <path d="M80 179 C64 182 49 197 43 217 C38 235 48 245 61 239 C66 219 74 200 88 189 Z" fill="url(#db-sleeve)"/>
+    <path d="M41 225 C38 235 47 244 59 239 L63 227 C54 230 46 226 45 218 Z" fill="url(#db-teal)"/>
+    <g transform="rotate(-8 40 197)">
+      <path d="M29 202 C22 197 22 188 28 185 C31 183 35 185 37 190 L37 174 C37 166 46 164 48 173 L50 187 C57 186 62 191 60 199 C58 209 49 215 38 212 Z" fill="url(#db-skin)" stroke="#edac7b" stroke-width="1.5"/>
+      <path d="M37 190 C44 190 51 193 57 197 M42 187 C49 188 55 191 58 193" fill="none" stroke="#e5a171" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M31 186 C33 190 33 193 32 197" fill="none" stroke="#efb184" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- 右臂：舉起「發」財大牌 -->
+  <g filter="url(#db-drop)">
+    <path d="M161 180 C179 184 193 199 196 220 C199 237 190 245 178 238 C176 219 167 201 153 190 Z" fill="url(#db-sleeve)"/>
+    <path d="M190 227 C195 235 188 244 177 239 L176 227 C183 230 188 228 190 220 Z" fill="url(#db-teal)"/>
+    <!-- 麻將牌 -->
+    <g transform="translate(177 144) rotate(10)">
+      <rect x="1" y="0" width="56" height="72" rx="12" fill="#0d785e"/>
+      <rect x="0" y="-1" width="56" height="69" rx="11" fill="#fff8e4" stroke="#e8d3aa" stroke-width="2"/>
+      <rect x="5" y="4" width="46" height="59" rx="7" fill="none" stroke="#e9d9b9" stroke-width="1.4"/>
+      <text x="28" y="49" text-anchor="middle" font-family="'Noto Serif TC',serif" font-weight="900" font-size="38" fill="#128c70">發</text>
+      <path d="M10 12 C20 7 35 6 45 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <path d="M177 230 C173 219 172 208 177 198 C183 193 192 193 197 199 C198 208 194 218 190 226 C185 232 180 233 177 230 Z" fill="url(#db-skin)" stroke="#edac7b" stroke-width="1.5"/>
+    <path d="M180 205 C184 210 186 216 185 222" fill="none" stroke="#e6a273" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- 頸 -->
+  <path d="M104 151 C104 163 106 169 120 176 C134 169 136 162 136 151 Z" fill="#eab185"/>
+
+  <!-- 後腦頭髮 -->
+  <path d="M58 101 C55 74 78 47 118 45 C160 42 187 69 184 103 C184 114 180 125 174 134 L66 134 C60 124 57 113 58 101 Z" fill="url(#db-hair)"/>
+  <!-- 耳朵 -->
+  <ellipse cx="56" cy="112" rx="12" ry="15" fill="url(#db-skin)"/>
+  <ellipse cx="184" cy="112" rx="12" ry="15" fill="url(#db-skin)"/>
+  <path d="M52 111 C55 109 58 111 58 115 M184 111 C181 109 178 112 179 117" fill="none" stroke="#d8956b" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- 圓滾滾臉 -->
+  <path d="M61 102 C62 68 88 48 120 48 C153 48 179 67 180 101 C181 138 156 163 120 164 C85 163 60 139 61 102 Z" fill="url(#db-skin)"/>
+  <ellipse cx="83" cy="133" rx="20" ry="10" fill="url(#db-blush)"/>
+  <ellipse cx="158" cy="132" rx="20" ry="10" fill="url(#db-blush)"/>
+
+  <!-- 俏皮的紅帽 -->
+  <g filter="url(#db-drop)">
+    <path d="M78 74 C78 37 106 19 135 22 C157 24 172 42 171 70 C145 58 105 59 78 74 Z" fill="#d53e4f"/>
+    <path d="M83 69 C105 51 144 48 172 64 L177 73 C152 55 109 58 79 78 Z" fill="#a92737"/>
+    <path d="M140 58 C165 52 192 57 206 68 C192 77 164 82 140 77 Z" fill="#e6535f"/>
+    <path d="M140 58 C162 56 185 60 206 68" fill="none" stroke="#ffd4a3" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="122" cy="34" r="6" fill="url(#db-gold)"/>
+    <g transform="translate(102 38) rotate(-8)"><rect width="24" height="18" rx="5" fill="url(#db-gold)"/><rect x="2.5" y="2.5" width="19" height="13" rx="3" fill="#128c70"/><text x="12" y="13" text-anchor="middle" font-size="11" font-weight="900" font-family="'Noto Serif TC',serif" fill="#fff2ba">發</text></g>
+  </g>
+  <!-- 帽下亂翹的頭髮 -->
+  <path d="M72 78 C65 88 67 101 72 113 C77 100 80 91 88 82 Z" fill="url(#db-hair)"/>
+  <path d="M166 75 C175 84 177 96 175 108 C169 98 166 89 158 82 Z" fill="url(#db-hair)"/>
+  <path d="M116 78 C127 86 140 85 148 78 C140 90 124 92 116 78 Z" fill="#2e1911"/>
+  <path d="M98 73 C109 79 118 80 127 78" fill="none" stroke="#a56c43" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+
+  <!-- 五官 -->
+  <g>
+    <path d="M79 98 C86 89 99 89 107 96" fill="none" stroke="#4a2c1d" stroke-width="4" stroke-linecap="round"/>
+    <path d="M134 94 C144 86 157 89 164 98" fill="none" stroke="#4a2c1d" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="94" cy="110" rx="10.5" ry="12" fill="#fff8e8"/>
+    <ellipse cx="146" cy="110" rx="10.5" ry="12" fill="#fff8e8"/>
+    <ellipse cx="95" cy="112" rx="7" ry="8.4" fill="#6d3d21"/>
+    <ellipse cx="145" cy="112" rx="7" ry="8.4" fill="#6d3d21"/>
+    <circle cx="92" cy="107" r="3.1" fill="#fff"/><circle cx="142" cy="107" r="3.1" fill="#fff"/>
+    <circle cx="98" cy="116" r="1.6" fill="#ffe7b5"/><circle cx="148" cy="116" r="1.6" fill="#ffe7b5"/>
+    <path d="M116 120 C119 117 123 117 126 120 C124 123 118 124 116 120 Z" fill="#e8a273"/>
+    <!-- 仰天大笑的嘴 -->
+    <path d="M88 130 C99 138 113 140 120 137 C131 141 147 135 155 126 C151 153 132 163 117 160 C103 159 93 148 88 130 Z" fill="#7d292a"/>
+    <path d="M91 132 C103 136 137 136 152 129 C144 138 128 141 120 138 C110 141 99 138 91 132 Z" fill="#fffaf0"/>
+    <path d="M110 151 C116 144 131 143 139 150 C131 157 118 158 110 151 Z" fill="#ff8c85"/>
+    <path d="M91 148 C96 153 102 156 108 158 M144 154 C149 151 152 147 155 143" fill="none" stroke="#b95145" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <!-- 笑到飆淚 -->
+    <path d="M172 118 C178 112 186 114 185 121 C183 129 175 132 171 130 C170 126 170 122 172 118 Z" fill="#9be3f2" stroke="#5bc0da" stroke-width="1.4"/>
+    <circle cx="178" cy="121" r="2.2" fill="#fff" opacity=".8"/>
+    <g fill="#8e5a44" opacity=".5"><circle cx="106" cy="158" r="1.2"/><circle cx="113" cy="162" r="1.1"/><circle cx="133" cy="161" r="1.2"/><circle cx="142" cy="157" r="1.1"/></g>
+  </g>
+
+  <!-- 小星星與元氣裝飾 -->
+  <g fill="#ffe28f">
+    <path d="M31 132 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z"/>
+    <path d="M217 170 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" opacity=".8"/>
+    <path d="M28 94 l1.5 3.6 3.6 1.5 -3.6 1.5 -1.5 3.6 -1.5 -3.6 -3.6 -1.5 3.6 -1.5z" opacity=".65"/>
+  </g>
+</svg>

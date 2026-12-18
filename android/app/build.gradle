@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.starmahjong.q'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.starmahjong.q'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+        resConfigs 'zh', 'en'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            // Personal build: signed with the standard debug key so the APK can be installed directly.
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            // android/web is the complete Q版 client: index.html, app.js/app.css, 公仔 SVG, 語音 MP3, fonts.
+            assets.srcDirs = [rootProject.file('web')]
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

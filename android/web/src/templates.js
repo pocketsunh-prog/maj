@@ -534,7 +534,7 @@ export function gameHtml(state) {
       <span class="mode-label mode-label--${easy ? 'easy' : online ? 'online' : 'classic'}">${easy ? `大牌心願・${esc(lesson?.name || '')}` : online ? `好友四人房${meta.code ? '・' + esc(meta.code) : ''}` : `經典・${isJapan ? '日本13張' : '台灣16張'}・最低${minScore}${unit}${minScore === 0 ? '（不限）' : ''}`}</span>
       ${easy && lesson ? `<button type="button" class="goal-chip ${view.selfActions?.canHu ? 'is-ready' : ''}" data-act="open-target"><span>心願 ${goal.progress.matched}/${goal.progress.total}</span><small>${esc(goal.text)}</small>${icon('chevron')}</button>` : ''}
       ${online && meta.code ? `<button type="button" class="goal-chip" data-act="copy-room"><span>房號 ${esc(meta.code)}</span><small>四人各自計分</small>${icon('copy')}</button>` : ''}
-      ${classicLocal && items.enabled ? `<button type="button" class="goal-chip item-chip" data-act="open-items"><span>道具書</span><small>${items.all.length - items.used.length}/${items.all.length} 本</small>${icon('book')}</button>` : ''}
+      ${classicLocal && items.enabled ? `<button type="button" class="goal-chip item-chip" data-act="open-items"><span>道具書</span><small>${items.used.length ? `已用 ${items.used.length} 次` : '可重複使用'}</small>${icon('book')}</button>` : ''}
     </div>
 
     <div class="opp-row">${oppHtml}</div>
@@ -795,7 +795,7 @@ export function ruleSetupHtml(state) {
     </div>
     <div class="rule-perks">
       <div><span>${icon('refresh')}</span><b>開局自選換牌</b><small>每局開頭可揀最多 3 張唔想要嘅手牌，同牌牆隨機對換；唔換就按「直接開波」。</small></div>
-      <div><span>${icon('book')}</span><b>十本道具書</b><small>每局每本可用一次：天眼、轉運、定身、點菜、召喚、天胡、財神、護身、招財、封口。</small></div>
+      <div><span>${icon('book')}</span><b>十本道具書</b><small>可重複使用（無限次）：天眼、轉運、定身、點菜、召喚、天胡、財神、護身、招財、封口。</small></div>
     </div>
     <div class="rule-actions">
       <button type="button" class="btn btn--ghost-dark" data-act="open-tutorial" data-tab="${rule}">${icon('book')} 睇玩法教學</button>
@@ -855,7 +855,7 @@ export function tutorialHtml(state) {
       <li><span>2</span><div><b>五副面子＋一對眼</b><p>五副面子可以係順子（同花色連續三張）或刻子（三張相同）；加一對眼就胡牌。十三幺係例外：17 張全么九與字牌、13 種齊全（其中 4 張重複）。</p></div></li>
       <li><span>3</span><div><b>吃碰槓胡</b><p><b>吃</b>只可以食上家打出的牌；<b>碰</b>、<b>槓</b>不限。優先順序：胡 ＞ 槓 ＞ 碰 ＞ 吃；同一張牌有人胡就胡先。</p></div></li>
       <li><span>4</span><div><b>台數＝分數</b><p>底台 1；門清自摸 3、自摸 1、碰碰胡 4、混一色 4、清一色 8、字一色 8、大三元 8、大四喜 32、小四喜 16、十三幺 32。開局前可設定最低胡牌台數；食糊會按台數計雀幣。</p></div></li>
-      <li><span>5</span><div><b>開局換牌＋道具書</b><p>開局可自選最多 3 張手牌換走；經典單機有十本道具書（每局每本一次），令你摸魚都摸得聰明啲！</p></div></li>
+        <li><span>5</span><div><b>開局換牌＋道具書</b><p>開局可自選最多 3 張手牌換走；經典單機有十本道具書（可重複使用，無限次），令你摸魚都摸得聰明啲！</p></div></li>
     </ol>
     <div class="tutorial-sample"><div class="result-label"><span>示範牌型・17 張</span><small>五副順子＋一對眼睛・門清</small></div><div class="goal-tiles">${sampleTw.map((t) => tileTypeFace(t, 'tf--goal')).join('')}</div><p>萬子：一萬二萬三萬、四萬五萬六萬、七萬八萬九萬。筒子：一筒二筒三筒、四筒五筒六筒。眼睛：七筒一對。合共 17 張。</p></div>
     <div class="tutorial-cta"><button type="button" class="btn btn--sun btn--full" data-act="tutorial-start" data-rule="taiwan">立即開一枱台灣 16 張 ${icon('play')}</button></div>
@@ -911,21 +911,21 @@ export function itemsHtml(state) {
       <div class="target-actions"><button type="button" class="btn btn--ghost-dark" data-act="items-home">返回道具書</button></div>`);
   }
   const cards = ITEMS.map((it) => {
-    const used = info.used.includes(it.id);
+    const useCount = info.used.filter((id) => id === it.id).length;
     const active = (it.id === 'shield' && info.shield) || (it.id === 'treasure' && info.rewardMultiplier > 1) || (it.id === 'wealth' && info.scoreBonus > 0) || (it.id === 'silence' && info.silence) || (it.id === 'summon' && info.drawWish) || (it.id === 'order' && info.gift);
-    return `<button type="button" class="tool-card ${used ? 'is-used' : ''} ${active ? 'is-active' : ''}" data-act="item-pick" data-item="${it.id}" ${used ? 'disabled' : ''}>
+    return `<button type="button" class="tool-card ${active ? 'is-active' : ''}" data-act="item-pick" data-item="${it.id}">
       <span class="tool-card__glyph">${it.glyph}</span><span class="tool-card__tag">${esc(it.tag)}</span>
       <b>${esc(it.name)}</b><small>${esc(it.desc)}</small>
-      <em>${used ? '本局已用・下局再嚟' : active ? '生效中' : '點擊使用 →'}</em>
+      <em>${active ? '生效中・可再用' : useCount > 0 ? `已用 ${useCount} 次・可再用 →` : '點擊使用 →'}</em>
     </button>`;
   }).join('');
   return sheetShell('items', `<div class="sheet-head">
-      <span class="eyebrow">十本道具書・每局每本可用一次</span>
+      <span class="eyebrow">十本道具書・可重複使用（無限次）</span>
       <h2>摸魚都要有法寶！</h2>
-      <p>${view.items.enabled ? `本局已用 ${info.used.length}/10 本。` : '道具書只限單人經典牌局。'}用完道具記得按「自摸」或打出手牌完成回合；牌局完結會重置。</p>
+      <p>${view.items.enabled ? `本局已用 ${info.used.length} 次・全部可無限重用。` : '道具書只限單人經典牌局。'}用完道具記得按「自摸」或打出手牌完成回合；新局使用次數歸零。</p>
     </div>
     <div class="tool-grid">${cards}</div>
-    <p class="sheet-note">${icon('tip')} 「天胡書」只可喺冇副露、輪到你出牌時用：會將手牌重組為一副可自摸大牌。「點菜書」指定嘅牌如果對手手上冇就會使用失敗，唔會扣次數。</p>`);
+    <p class="sheet-note">${icon('tip')} 道具書唔會消耗，可以一用再用！「天胡書」只可喺冇副露、輪到你出牌時用：會將手牌重組為一副可自摸大牌。「點菜書」指定嘅牌如果對手手上冇就會使用失敗，唔會扣次數。</p>`);
 }
 
 export function modalHtml(state) {

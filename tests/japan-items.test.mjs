@@ -230,7 +230,7 @@ test('開局自選換牌：被動開啟才進入 swap；自選最多 3 張、與
   assert.equal(plain.start().view.phase, 'discard');
 });
 
-test('十本道具書：每本都有名有說明；每局每本一次；效果保持牌數並正確設定狀態', () => {
+test('十本道具書：每本都有名有說明；可重複使用（不限次數）；效果保持牌數並正確設定狀態', () => {
   assert.equal(ITEMS.length, 10);
   assert.equal(new Set(ITEMS.map((it) => it.id)).size, 10);
   for (const it of ITEMS) {
@@ -253,8 +253,8 @@ test('十本道具書：每本都有名有說明；每局每本一次；效果�
   let r = m.useItem('peek');
   assert.equal(r.ok, true);
   assert.equal(r.data.peek.length, 5);
-  assert.equal(m.useItem('peek').ok, false, '同一本今局再用失敗');
-  assert.ok(m.state.itemsUsed.includes('peek'));
+  assert.equal(m.useItem('peek').ok, true, '天眼書可重複使用');
+  assert.equal(m.state.itemsUsed.filter((id) => id === 'peek').length, 2);
   // 轉運書
   m = mk();
   const oldHand = [...m.state.hands[0]];
@@ -267,7 +267,9 @@ test('十本道具書：每本都有名有說明；每局每本一次；效果�
   r = m.useItem('freeze', { seat: 2 });
   assert.equal(r.ok, true);
   assert.equal(m.state.itemSkipDraw[2], 1);
-  assert.equal(m.useItem('freeze', { seat: 1 }).ok, false);
+  assert.equal(m.useItem('freeze', { seat: 1 }).ok, true, '可重複使用，亦可再定身另一位');
+  assert.equal(m.state.itemSkipDraw[1], 1);
+  assert.equal(m.state.itemSkipDraw[2], 1);
   // 點菜書（要有對手持有該款）
   m = mk();
   const giftType = getTileType(m.state.hands[1][0]);
@@ -281,6 +283,10 @@ test('十本道具書：每本都有名有說明；每局每本一次；效果�
   r = m.useItem('summon', { type: wallWish });
   assert.equal(r.ok, true);
   assert.deepEqual(m.state.itemDrawWish, { seat: 0, type: wallWish });
+  const wallWish2 = getTileType(m.state.wall[20]);
+  r = m.useItem('summon', { type: wallWish2 });
+  assert.equal(r.ok, true, '召喚書可再用，新目標取代舊目標');
+  assert.deepEqual(m.state.itemDrawWish, { seat: 0, type: wallWish2 });
   // 天胡書（台灣）
   m = mk();
   r = m.useItem('heavenly');
@@ -293,15 +299,21 @@ test('十本道具書：每本都有名有說明；每局每本一次；效果�
   m = mk();
   assert.equal(m.useItem('wealth').ok, true);
   assert.equal(m.state.itemScoreBonus[0], 3);
+  assert.equal(m.useItem('wealth').ok, true);
+  assert.equal(m.state.itemScoreBonus[0], 6, '財神書可重用，加成累積');
   assert.equal(m.useItem('shield').ok, true);
   assert.equal(m.state.itemShield[0], true);
+  assert.equal(m.useItem('shield').ok, true, '護身書可重複使用');
   assert.equal(m.useItem('treasure').ok, true);
   assert.equal(m.state.itemRewardMultiplier[0], 2);
+  assert.equal(m.useItem('treasure').ok, true);
+  assert.equal(m.state.itemRewardMultiplier[0], 4, '招財書可重用，倍率連乘');
   assert.equal(m.useItem('silence').ok, true);
   assert.equal(m.state.itemNoClaimSeat, 0);
-  // 十本都已用過
-  assert.equal(m.state.itemsUsed.length, 4);
-  assert.equal(m.useItem('wealth').ok, false, '已用過財神書，今局不可再用');
+  // 已用次數：財神 ×2、護身 ×2、招財 ×2、封口 ×1；全部都仍然可用。
+  assert.equal(m.state.itemsUsed.length, 7);
+  assert.equal(m.useItem('treasure').ok, true);
+  assert.equal(m.state.itemRewardMultiplier[0], 8);
   // 日本天胡書 (清一色 11 番自摸)
   m = mk('japan', 1);
   r = m.useItem('heavenly');
@@ -310,6 +322,8 @@ test('十本道具書：每本都有名有說明；每局每本一次；效果�
   assert.equal(m.state.hands[0].length, 14);
   assert.equal(getSelfActions(m.state, 0).canHu, true);
   assert.deepEqual(m.state.hands[0].map(getTileType).sort(), [...JAPAN_BIG_HAND_TYPES].sort());
+  assert.equal(m.useItem('heavenly').ok, true, '天胡書可重複使用');
+  assert.equal(getSelfActions(m.state, 0).canHu, true);
 });
 
 test('道具引擎鉤子：定身跳摸、召喚必得、封口免宣告、點菜強制出牌、護身免扣分、招財加倍', () => {

@@ -445,7 +445,7 @@ try {
     assert.notDeepEqual(afterSwap.hand, swap.hand);
     assert.equal(afterSwap.selected, 0);
     assert.equal(afterSwap.total, 136);
-    assert.ok(afterSwap.itemChip.includes('10/10'));
+    assert.ok(afterSwap.itemChip.includes('道具書') && afterSwap.itemChip.includes('可重複使用'));
 
     // 道具書：查看十本、天眼書、天胡書
     await page.locator('[data-act="open-items"]').click();
@@ -460,8 +460,23 @@ try {
     assert.equal(await page.locator('.peek-tile').count(), 5);
     await page.locator('[data-act="items-home"]').click();
     await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
-    assert.ok(await page.locator('[data-act="item-pick"][data-item="peek"]').isDisabled());
-    assert.ok((await page.evaluate(() => window.__qmaj.state.current.view.items.used)).includes('peek'));
+    // 道具可重複使用：用過嘅天眼書仍然可用，再睇一次。
+    assert.equal(await page.locator('[data-act="item-pick"][data-item="peek"]').isDisabled(), false);
+    assert.ok((await page.locator('.sheet--items').innerText()).includes('可重複使用'));
+    await page.locator('[data-act="item-pick"][data-item="peek"]').click();
+    await waitFn(page, () => Array.isArray(window.__qmaj.state.modal?.peek) && window.__qmaj.state.modal.peek.length === 5, null, 'repeat peek shows 5 tiles again');
+    assert.equal(await page.locator('.peek-tile').count(), 5);
+    await page.locator('[data-act="items-home"]').click();
+    await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
+    const peekUses = await page.evaluate(() => window.__qmaj.state.current.view.items.used.filter((id) => id === 'peek').length);
+    assert.equal(peekUses, 2, '天眼書已用兩次，仍可重複使用');
+    // 再用護身書兩次，驗證「不是一次即消耗」亦可重用。
+    await page.locator('[data-act="item-pick"][data-item="shield"]').click();
+    await waitFn(page, () => window.__qmaj.state.current?.view?.items?.shield === true, null, 'shield active');
+    await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
+    await page.locator('[data-act="item-pick"][data-item="shield"]').click();
+    await waitFn(page, () => window.__qmaj.state.current?.view?.items?.used?.filter((id) => id === 'shield').length === 2, null, 'shield can be used again');
+    await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
 
     await page.locator('[data-act="item-pick"][data-item="heavenly"]').click();
     await waitFn(page, () => window.__qmaj.state.current?.view?.items?.used?.includes('heavenly') && window.__qmaj.state.current?.view?.selfActions?.canHu, null, 'heavenly gives a winning big hand');

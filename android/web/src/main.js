@@ -1057,7 +1057,6 @@ async function handleAct(act, el, event) {
       if (state.modal?.type !== 'items') return;
       const it = getItem(el.dataset.item);
       if (!it) return;
-      if (state.current?.view?.items?.used?.includes(it.id)) return;
       if (it.target === 'none') { useLocalItem(it.id, {}); return; }
       state.modal = { type: 'items', pending: it.id, peek: null };
       sfx('click');

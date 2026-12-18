@@ -1,7 +1,7 @@
 /**
  * 摸魚三缺一・Q雀麻將館 — 單人牌局十本道具書
  * ------------------------------------------------------------------
- * 每局每本可用一次；只在你的出牌回合使用（phase === 'discard' && turn === 你）。
+ * 道具書可重複使用（不限次數）；只在你的出牌回合使用（phase === 'discard' && turn === 你）。
  * 道具只影響單機 LocalMatch 的 state：
  *   itemSkipDraw、itemGift、itemDrawWish、itemScoreBonus、itemShield、
  *   itemRewardMultiplier、itemNoClaimSeat、itemsUsed
@@ -166,7 +166,6 @@ export function useItemOnState(state, seat, itemId, params = {}, ctx = {}) {
   const rng = ctx.rng || Math.random;
   if (!item) return { ok: false, message: '找不到這本道具書。' };
   if (!Array.isArray(state.itemsUsed)) initItemState(state);
-  if (state.itemsUsed.includes(itemId)) return { ok: false, message: `《${item.name}》本局已用過，下一局再嚟過。` };
   if (state.phase !== 'discard' || state.turn !== seat) {
     return { ok: false, message: '要等你嘅出牌回合先可以用道具書。' };
   }
@@ -218,7 +217,7 @@ export function useItemOnState(state, seat, itemId, params = {}, ctx = {}) {
       const type = Number(params.type);
       if (!Number.isInteger(type) || type < 0 || type > 33) { result = { ok: false, message: '揀一款牌。' }; break; }
       if (!state.wall.some((id) => getTileType(id) === type)) { result = { ok: false, message: '牌牆入面已經冇呢款牌。' }; break; }
-      if (state.itemDrawWish) { result = { ok: false, message: '你已經有一張召喚咗嘅牌等緊摸。' }; break; }
+      // 可重複使用：再揀另一款牌會取代之前等緊摸嘅召喚目標。
       state.itemDrawWish = { seat, type };
       result = { ok: true, message: '召喚書：你下一次摸牌必得呢張！' };
       break;
@@ -233,9 +232,8 @@ export function useItemOnState(state, seat, itemId, params = {}, ctx = {}) {
       break;
     }
     case 'shield': {
-      if (state.itemShield[seat]) { result = { ok: false, message: '護身書已經生效中。' }; break; }
       state.itemShield[seat] = true;
-      result = { ok: true, message: '護身書：本局對手胡牌時，你唔使扣分。' };
+      result = { ok: true, message: '護身書：本局對手胡牌時，你唔使扣分（可重複使用）。' };
       break;
     }
     case 'treasure': {

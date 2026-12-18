@@ -138,9 +138,9 @@ export class LocalMatch {
     }
     if (this.itemsEnabled) initItemState(this.state);
     if (this.openingSwap && this.state.phase === 'discard') {
-      // 開局換牌：玩家可以自選最多 3 張唔想要嘅牌，同牌牆隨機對換。
+      // 開局換牌：玩家可以自選任意張數唔想要嘅牌，同牌牆隨機對換（無上限）。
       this.state.phase = 'swap';
-      this.state.swap = { max: 3, done: false };
+      this.state.swap = { done: false };
     }
     this.finishedKey = null;
     this.roundSeq++;
@@ -387,7 +387,7 @@ export class LocalMatch {
   }
 
   /**
-   * 開局換牌：最多自選 3 張手牌，與牌牆上的牌隨機對換（每張可重複選？不可）。
+   * 開局換牌：自選任意張數手牌，與牌牆上的牌隨機對換；冇上限（最多自然受手牌／牌牆數量限制）。
    * 傳入空陣列代表「唔換，直接開波」。
    */
   swapOpening(tileIds = []) {
@@ -395,7 +395,6 @@ export class LocalMatch {
     if (!st || st.phase !== 'swap') return { ok: false, error: '現在不是開局換牌時間。' };
     try {
       const ids = [...new Set((Array.isArray(tileIds) ? tileIds : []).map(Number))];
-      if (ids.length > 3) return { ok: false, error: '最多只可以換 3 張牌。' };
       for (const id of ids) {
         if (!st.hands[0].includes(id)) return { ok: false, error: '揀選嘅牌唔喺你手牌入面。' };
       }

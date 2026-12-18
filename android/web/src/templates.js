@@ -485,11 +485,11 @@ export function gameHtml(state) {
   let actionHtml = '';
   let statusText = '';
   if (view.phase === 'swap') {
-    actionHtml = `<button type="button" class="act act--discard" data-act="confirm-swap" ${swapSelected.length ? '' : 'disabled'}>換走<small>${swapSelected.length}/3 張</small></button>
+    actionHtml = `<button type="button" class="act act--discard" data-act="confirm-swap" ${swapSelected.length ? '' : 'disabled'}>換走<small>${swapSelected.length} 張</small></button>
       <button type="button" class="act act--pass" data-act="skip-swap">唔換<small>直接開波</small></button>`;
     statusText = swapSelected.length
-      ? `開局換牌：已揀 ${swapSelected.length}/3 張，按「換走」同牌牆隨機交換`
-      : '開局換牌：揀最多 3 張唔想要嘅手牌換走，或者直接開波';
+      ? `開局換牌：已揀 ${swapSelected.length} 張，按「換走」同牌牆隨機交換`
+      : '開局換牌：揀想換走嘅手牌（冇上限），或者直接開波';
   } else if (view.phase === 'claiming') {
     if (view.claimOptions) {
       const o = view.claimOptions;
@@ -794,7 +794,7 @@ export function ruleSetupHtml(state) {
       <p class="setting-hint">${icon('tip')} 未達門檻唔可以胡牌（自摸與接炮都一樣）；按「提示」時若已聽牌會顯示仲差幾${unit}。明星 AI 同樣要守門檻。</p>
     </div>
     <div class="rule-perks">
-      <div><span>${icon('refresh')}</span><b>開局自選換牌</b><small>每局開頭可揀最多 3 張唔想要嘅手牌，同牌牆隨機對換；唔換就按「直接開波」。</small></div>
+      <div><span>${icon('refresh')}</span><b>開局自選換牌</b><small>每局開頭可揀任意張數唔想要嘅手牌（冇上限），同牌牆隨機對換；唔換就按「直接開波」。</small></div>
       <div><span>${icon('book')}</span><b>十本道具書</b><small>可重複使用（無限次）：天眼、轉運、定身、點菜、召喚、天胡、財神、護身、招財、封口。</small></div>
     </div>
     <div class="rule-actions">
@@ -855,7 +855,7 @@ export function tutorialHtml(state) {
       <li><span>2</span><div><b>五副面子＋一對眼</b><p>五副面子可以係順子（同花色連續三張）或刻子（三張相同）；加一對眼就胡牌。十三幺係例外：17 張全么九與字牌、13 種齊全（其中 4 張重複）。</p></div></li>
       <li><span>3</span><div><b>吃碰槓胡</b><p><b>吃</b>只可以食上家打出的牌；<b>碰</b>、<b>槓</b>不限。優先順序：胡 ＞ 槓 ＞ 碰 ＞ 吃；同一張牌有人胡就胡先。</p></div></li>
       <li><span>4</span><div><b>台數＝分數</b><p>底台 1；門清自摸 3、自摸 1、碰碰胡 4、混一色 4、清一色 8、字一色 8、大三元 8、大四喜 32、小四喜 16、十三幺 32。開局前可設定最低胡牌台數；食糊會按台數計雀幣。</p></div></li>
-        <li><span>5</span><div><b>開局換牌＋道具書</b><p>開局可自選最多 3 張手牌換走；經典單機有十本道具書（可重複使用，無限次），令你摸魚都摸得聰明啲！</p></div></li>
+        <li><span>5</span><div><b>開局換牌＋道具書</b><p>開局可自選任意張數手牌換走（冇上限）；經典單機有十本道具書（可重複使用，無限次），令你摸魚都摸得聰明啲！</p></div></li>
     </ol>
     <div class="tutorial-sample"><div class="result-label"><span>示範牌型・17 張</span><small>五副順子＋一對眼睛・門清</small></div><div class="goal-tiles">${sampleTw.map((t) => tileTypeFace(t, 'tf--goal')).join('')}</div><p>萬子：一萬二萬三萬、四萬五萬六萬、七萬八萬九萬。筒子：一筒二筒三筒、四筒五筒六筒。眼睛：七筒一對。合共 17 張。</p></div>
     <div class="tutorial-cta"><button type="button" class="btn btn--sun btn--full" data-act="tutorial-start" data-rule="taiwan">立即開一枱台灣 16 張 ${icon('play')}</button></div>

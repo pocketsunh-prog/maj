@@ -190,7 +190,7 @@ test('日本 13 張 AI 全自動模擬：不卡局、牌數守恆、和牌有役
   assert.ok(wins >= 5, `expected Japan AI to win some hands, wins=${wins}`);
 });
 
-test('開局自選換牌：被動開啟才進入 swap；自選最多 3 張、與牌牆對換後恢復 discard、保持 136 張', () => {
+test('開局自選換牌：被動開啟才進入 swap；冇上限（可多過 3 張甚至全部手牌）、與牌牆對換後恢復 discard、保持 136 張', () => {
   const rng = () => 0.37;
   const m = new LocalMatch({
     mode: 'classic', rng, openingSwap: true, ruleSet: 'taiwan', minScore: 2,
@@ -203,28 +203,35 @@ test('開局自選換牌：被動開啟才進入 swap；自選最多 3 張、與
   assert.equal(snap.meta.ruleSet, 'taiwan');
   assert.equal(snap.view.items.enabled, true);
   assert.equal(snap.view.items.used.length, 0);
-  const picked = [snap.view.hand[0], snap.view.hand[3], snap.view.hand[7]];
+  const picked = [snap.view.hand[0], snap.view.hand[3], snap.view.hand[7], snap.view.hand[8], snap.view.hand[9], snap.view.hand[10]];
   const before = [...snap.view.hand];
   const res = m.humanAction({ action: 'swap', tileIds: picked });
-  assert.deepEqual(res, { ok: true, swapped: 3 });
+  assert.deepEqual(res, { ok: true, swapped: 6 });
   assert.equal(m.state.phase, 'discard');
   assert.equal(m.state.hands[0].length, 17);
   assert.equal(new Set(m.state.hands[0]).size, 17);
   assert.equal(tileConservation(m.state), true);
   assert.equal(m.state.logs.length >= 0, true);
   const notChanged = m.state.hands[0].filter((id) => before.includes(id)).length;
-  assert.equal(notChanged, 14, 'exactly the 3 selected tile ids were swapped out');
-  // 超過 3 張會被拒絕（不改變 state）
+  assert.equal(notChanged, 11, 'selected 6 tile ids were swapped out — no 3-tile cap');
+  // 冇上限：可以揀多過 3 張，甚至一次過換走全部 17 張。
   const m2 = new LocalMatch({ mode: 'classic', rng, openingSwap: true, schedule: () => 0, cancel: () => {}, onChange: () => {}, onFinish: () => {} });
   const s2 = m2.start();
-  const tooMany = m2.humanAction({ action: 'swap', tileIds: s2.view.hand.slice(0, 4) });
-  assert.equal(tooMany.ok, false);
-  assert.equal(m2.state.phase, 'swap');
-  // 不換直接開局
-  const skip = m2.humanAction({ action: 'swap', tileIds: [] });
-  assert.equal(skip.ok, true);
+  const allHand = [...s2.view.hand];
+  const allSwapped = m2.humanAction({ action: 'swap', tileIds: allHand });
+  assert.deepEqual(allSwapped, { ok: true, swapped: 17 });
   assert.equal(m2.state.phase, 'discard');
-  assert.deepEqual(m2.state.hands[0], s2.view.hand);
+  assert.equal(m2.state.hands[0].length, 17);
+  assert.equal(new Set(m2.state.hands[0]).size, 17);
+  assert.equal(tileConservation(m2.state), true);
+  assert.ok(m2.state.hands[0].every((id) => !allHand.includes(id)), 'all 17 original tiles were swapped with wall tiles');
+  // 不換直接開局
+  const m3 = new LocalMatch({ mode: 'classic', rng, openingSwap: true, schedule: () => 0, cancel: () => {}, onChange: () => {}, onFinish: () => {} });
+  const s3 = m3.start();
+  const skip = m3.humanAction({ action: 'swap', tileIds: [] });
+  assert.equal(skip.ok, true);
+  assert.equal(m3.state.phase, 'discard');
+  assert.deepEqual(m3.state.hands[0], s3.view.hand);
   // 預設（唔傳 openingSwap）維持舊 API：直接 discard，唔影響舊測試
   const plain = new LocalMatch({ mode: 'classic', rng, schedule: () => 0, cancel: () => {}, onChange: () => {}, onFinish: () => {} });
   assert.equal(plain.start().view.phase, 'discard');

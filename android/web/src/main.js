@@ -765,7 +765,6 @@ function tapTile(tileId) {
     const idx = state.swapSelectedIds.indexOf(tileId);
     if (idx >= 0) state.swapSelectedIds.splice(idx, 1);
     else {
-      if (state.swapSelectedIds.length >= 3) { toast('最多只可以換 3 張牌，取消一張先再加。', 'info', 1700); return; }
       state.swapSelectedIds.push(tileId);
     }
     sfx('select');

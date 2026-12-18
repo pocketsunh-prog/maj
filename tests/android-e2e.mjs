@@ -423,11 +423,14 @@ try {
     assert.ok(swap.actions.some((a) => a.includes('換走')) && swap.actions.some((a) => a.includes('唔換')));
     assert.equal(await page.locator('[data-act="confirm-swap"]').isEnabled(), false);
 
-    // 自選 2 張牌換走
+    // 開局換牌冇上限：自選 4 張（超過舊上限 3 張）都可以換走。
     await page.locator('.htile').nth(0).click();
+    await page.locator('.htile').nth(1).click();
+    await page.locator('.htile').nth(2).click();
     await page.locator('.htile').nth(3).click();
-    await waitFn(page, () => window.__qmaj.state.swapSelectedIds?.length === 2, null, 'two swap tiles selected');
-    assert.equal(await page.locator('.htile.is-selected').count(), 2);
+    await waitFn(page, () => window.__qmaj.state.swapSelectedIds?.length === 4, null, 'four swap tiles selected (no 3-tile cap)');
+    assert.equal(await page.locator('.htile.is-selected').count(), 4);
+    assert.ok((await page.locator('.action-row').innerText()).includes('4 張'));
     assert.equal(await page.locator('[data-act="confirm-swap"]').isEnabled(), true);
     await page.locator('[data-act="confirm-swap"]').click();
     await waitFn(page, () => window.__qmaj.state.current?.view?.phase === 'discard', null, 'Japan swap done');

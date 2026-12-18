@@ -2,18 +2,20 @@
 
 高質 2D Q版公仔麻雀手遊。APK 已內建全部離線內容：**台灣 16 張／日本 13 張單人經典**、**大牌心願・簡易模式**、**開局自選換牌**、**十本道具書**、**可設定最低胡牌台／番數**、四位 Q版雀友（曼妮、大寶、周先生、紅紅）＋麻雀「小雀」插畫、原創 BGM／音效、**預設廣東話神經語音 56 句**及同步字幕，以及本機存檔。
 
-> **下載：** [q-mahjong-android-v1.1.1.apk](../dist/android/q-mahjong-android-v1.1.1.apk)（約 4.7 MB・Android 7.0+・直向）  
+> **下載：** [q-mahjong-android-v1.1.2.apk](../dist/android/q-mahjong-android-v1.1.2.apk)（約 4.7 MB・Android 7.0+・直向）  
 > **網頁版（同一套 Q雀玩法）：** `npm start` 後開啟 <http://localhost:8080/q/>。現有 3D 網頁版（`/`）已改名「摸魚三缺一」並於首頁／大廳左下角加入「Q雀網頁版」入口。  
 > **舊版 3D 網頁版**保留在 `/`（台灣 16 張 3D 牌桌、會員、2v2、大牌學堂）；新玩法（日本 13 張／道具書／換牌／最低門檻／粵語語音）在 **Q雀版 `/q/` 與 Android APK**。
 
-## v1.1.1／v1.1.0 新功能對照（2026-12）
+## v1.1.2／v1.1.1／v1.1.0 新功能對照（2026-12）
+
+**v1.1.2：開局換牌冇上限** — 想換幾多張都得，可以一次過換走全部手牌（台灣 17 張／日本 14 張）；只受手牌／牌牆數量自然限制，不再限 3 張，換牌後保持 136 張牌守恆。
 
 **v1.1.1：** 十本道具書改為**可重複使用（不限次數）**；用過唔會變灰、唔會消耗，UI 顯示已用次數；財神書每次再 +3 台／番、招財書倍率 ×2 連乘、定身書可疊加（重複效果可累加）。[道具重用畫面](../docs/android/items-reusable.png)
 
 
 | 需求 | 實作 |
 | --- | --- |
-| **單人開局自選換牌** | 每局開始進入「開局換牌」畫面：揀最多 **3 張**唔想要嘅手牌，確認後逐張同牌牆隨機對換（自動避開重複位置）；亦可按「唔換／直接開波」。台灣、日本、大牌心願單人模式都有；換牌後保持 136 張牌守恆。 |
+| **單人開局自選換牌** | 每局開始進入「開局換牌」畫面：揀**任意張數（冇上限，最多可換走全部手牌）**唔想要嘅手牌，確認後逐張同牌牆隨機對換（自動避開重複位置）；亦可按「唔換／直接開波」。台灣、日本、大牌心願單人模式都有；換牌後保持 136 張牌守恆。 |
 | **10 本不同道具書** | 單人**經典**牌局專用；**可重複使用（不限次數）**；新局使用次數顯示歸零。按遊戲右上方「道具書」開啟：<br>👁 **天眼書** — 偷看牌牆最頭 5 張<br>🔄 **轉運書** — 揀一張手牌隨機同牌牆換<br>❄ **定身書** — 揀一位對手，佢下一次摸牌被跳過<br>🍽 **點菜書** — 指定一款牌，持有嘅對手下次摸完會乖乖打出俾你（可食糊／碰／上家食牌）<br>🌟 **召喚書** — 你下次摸牌必得指定牌<br>👑 **天胡書** — 冇副露、輪到你時，手牌重組為一副大牌（例：清一色／大四喜）可即按自摸<br>🧧 **財神書** — 本局胡牌 +3 台／番<br>🛡 **護身書** — 本局對手胡牌時你免扣分（財神補貼）<br>💰 **招財書** — 本局胡牌雀幣獎勵 ×2<br>🤐 **封口書** — 你下一次打出嘅牌，對手唔可以吃、碰、槓、胡 |
 | **日本＋台灣玩法與教學** | 首頁有「日本 13 張教學」「台灣 16 張教學」兩個入口；規則設定前亦可按「睇玩法教學」。教學有分頁、步驟、示範牌型及日本役種一覽。單人經典可選台灣 16 張或日本 13 張；完整規則見下。 |
 | **預設廣東話發聲** | 56 句全新地道廣東話台詞用 `zh-HK` 神經語音預錄：曼妮 `HiuMaan`、大寶／周先生 `WanLung`、紅紅 `HiuGaai`。預設 `voiceLang: cantonese`；設定可切換「國語」舊配音（56 句）。每句同步顯示對話氣泡字幕、BGM 自動 duck。 |
@@ -58,7 +60,7 @@
 | --- | --- | --- |
 | <img src="../docs/android/items-peek.png" alt="天眼書" width="230" /> | <img src="../docs/android/result-japan-android.png" alt="Android 日本結算" width="230" /> | <img src="../docs/android/result-japan-web.png" alt="網頁版日本結算" width="230" /> |
 
-新玩法截圖為 390×844 Q雀網頁版（與 Android APK 同一份 `android/web`）；Android 模擬器截圖為 Android 14 x86_64、1080×2400、420 dpi 實際安裝 v1.1.1 release APK。
+新玩法截圖為 390×844 Q雀網頁版（與 Android APK 同一份 `android/web`）；Android 模擬器截圖為 Android 14 x86_64、1080×2400、420 dpi 實際安裝 APK（v1.1.1／v1.1.2 均於同一模擬器驗證）。
 
 ## 音訊
 
@@ -76,7 +78,7 @@
 - 存檔：Android `SharedPreferences q_mahjong_save`（key `save`）透過 `window.QAndroid.loadSave/saveGame`；瀏覽器 fallback `localStorage` key `qmaj_save_v1`。暱稱、雀幣、積分、對局／勝場／大牌次數、設定、最近 12 局。
 - 胡牌獎勵：台灣 `台數 × 10`＋自摸紅利 50%＋大牌加成（十三幺 +600、大四喜 +500、小四喜 +280、大三元 +150、字一色 +120、清一色 +100、混一色 +50、碰碰胡 +40）；日本 `番數 × 10`＋自摸紅利 50%＋對應大牌（國士無雙 +600、清一色 +100、混一色 +50、大三元 +150、字一色 +120、對對和 +40 等）。**招財書**本局獎勵 ×2；**財神書**加 +3 台／番先計基本獎金；輸或流局不扣雀幣。雀力積分 = 胡牌台／番數。
 - 模擬金錢：不可兌現、不可購買、無現金交易。
-- 已驗證持久化：Android 14 模擬器完成日本清一色 11 番 +265 雀幣 → 雀幣 11,660，`shared_prefs/q_mahjong_save.xml` 已寫入；之前的 v1.0.0 存檔（11,395 雀幣）升級至 v1.1.1 後仍保留（versionCode 3、versionName 1.1.1）。
+- 已驗證持久化：Android 14 模擬器完成日本清一色 11 番 +265 雀幣 → 雀幣 11,660，`shared_prefs/q_mahjong_save.xml` 已寫入；之前的 v1.0.0 存檔（11,395 雀幣）升級至 v1.1.1 後仍保留（versionCode 4、versionName 1.1.2）。
 
 ## 好友四人房（連線）
 
@@ -97,7 +99,7 @@ npm run build                  # 原本 3D 網頁版 → public/app.js + app.css
 cd android
 .\gradlew.bat assembleRelease --console=plain
 # android/app/build/outputs/apk/release/app-release.apk
-# 已複製到 dist/android/q-mahjong-android-v1.1.1.apk
+# 已複製到 dist/android/q-mahjong-android-v1.1.2.apk
 ```
 
 - `android/app/src/main/AndroidManifest.xml`：INTERNET、VIBRATE、`usesCleartextTraffic=true`（好友房 http/ws 區網）、`screenOrientation=portrait`、`enableOnBackInvokedCallback=false`。`android/app/build.gradle` 以 `assets.srcDirs = [rootProject.file('web')]` 打包 `android/web`。
@@ -141,11 +143,11 @@ npm run test:e2e     # 原 3D 網頁版 E2E 6/6
 npm run test:android # Q雀網頁版／Android 內容 E2E 5/5（390×844、?fast=1）
 ```
 
-- `tests/japan-items.test.mjs`（7 tests）：13 張開局 14/13/13/13＋83 牌牆；七對子、國士無雙、清一色 10 番（門清）＋自摸 11 番；冇役（榮和）0 番／無役不能胡；立直 +1；最低番／台門檻（未達標唔可以自摸、declareHu 丟錯）；台灣最低台數；日本 AI 12 局模擬；開局自選換牌 3 張、超額被拒、空清單直接開局、136 張守恆；10 本道具書 metadata／可重複使用（天眼連用兩次、定身疊加、召喚可覆寫、財神 +6、招財 ×4、天胡重用）／各效果；引擎鉤子（召喚必中、定身跳摸、封口免宣告、點菜強制出牌、護身免扣分、招財 ×2）。
-- `tests/android-e2e.mjs`（5 劇本）：開場／大廳／BGM／**預設粵語＋切換國語**／設定存檔；大牌心願大四喜（開局 swap 後跳過）→49 台 +1,395；經典台灣完整一局（先過開局換牌）；**日本 13 張**：台灣教學→日本教學、選日本 13 張最低 3 番、自選 2 張換牌（總牌數 136）、道具書 10 本、天眼書連用兩次仍可用、護身書重用兩次、天胡書→清一色 11 番 +265 雀幣、偏好存檔；好友四人房 2 真人＋2 AI 建房／加入／補位／開始／出牌同步。
-- 實際 Android 14 emulator（API 34 x86_64、gp_shot、1080×2400、420 dpi）：`adb install -r q-mahjong-android-v1.1.1.apk`（由已裝 v1.1.0 升級）成功、launch；v1.1.1 CDP 實測：`lang:'cantonese'`、日本規則最低 3 番、跳過換牌→天眼書用兩次、招財書用兩次（倍率 ×4）、天胡書→自摸清一色 **11 番，獎勵 265 ×4＝+1,060 雀幣**，雀幣 11,660→12,720、`used:['peek','peek','treasure','treasure','heavenly']`，存檔保留；`adb` 真實觸控 v1.0.0 已測。UI 截圖見 `docs/android/`。
+- `tests/japan-items.test.mjs`（7 tests）：13 張開局 14/13/13/13＋83 牌牆；七對子、國士無雙、清一色 10 番（門清）＋自摸 11 番；冇役（榮和）0 番／無役不能胡；立直 +1；最低番／台門檻（未達標唔可以自摸、declareHu 丟錯）；台灣最低台數；日本 AI 12 局模擬；開局自選換牌冇上限（6 張與全部 17 張皆可）、空清單直接開局、136 張守恆；10 本道具書 metadata／可重複使用（天眼連用兩次、定身疊加、召喚可覆寫、財神 +6、招財 ×4、天胡重用）／各效果；引擎鉤子（召喚必中、定身跳摸、封口免宣告、點菜強制出牌、護身免扣分、招財 ×2）。
+- `tests/android-e2e.mjs`（5 劇本）：開場／大廳／BGM／**預設粵語＋切換國語**／設定存檔；大牌心願大四喜（開局 swap 後跳過）→49 台 +1,395；經典台灣完整一局（先過開局換牌）；**日本 13 張**：台灣教學→日本教學、選日本 13 張最低 3 番、自選 4 張換牌（超過舊 3 張上限；總牌數 136）、道具書 10 本、天眼書連用兩次仍可用、護身書重用兩次、天胡書→清一色 11 番 +265 雀幣、偏好存檔；好友四人房 2 真人＋2 AI 建房／加入／補位／開始／出牌同步。
+- 實際 Android 14 emulator（API 34 x86_64、gp_shot、1080×2400、420 dpi）：`v1.1.0 → v1.1.1 → v1.1.2` 均以 `adb install -r` 升級成功、launch。v1.1.1 CDP 實測：`lang:'cantonese'`、日本規則最低 3 番、跳過換牌→天眼書用兩次、招財書用兩次（倍率 ×4）、天胡書→自摸清一色 **11 番，獎勵 265 ×4＝+1,060 雀幣**，雀幣 11,660→12,720、`used:['peek','peek','treasure','treasure','heavenly']`，存檔保留；`adb` 真實觸控 v1.0.0 已測。v1.1.2 模擬器再測：日本 14 張手牌全部揀選 → button「換走 14 張」→ 14 張全部換新、牌數總和 136、phase discard、換牌無上限。UI 截圖見 `docs/android/`。
 - 實機音訊：emulator 用 `-no-audio`（無聲輸出），BGM state running、語音檔案與字幕正常；真機有聲。
-- APK metadata：`package com.starmahjong.q`、versionCode 3、versionName 1.1.1、minSdk 24、targetSdk 34、compileSdk 35；`dist/android/q-mahjong-android-v1.1.1.apk`（4,700,841 bytes，debug key 簽署適合 sideload）。
+- APK metadata：`package com.starmahjong.q`、versionCode 4、versionName 1.1.2、minSdk 24、targetSdk 34、compileSdk 35；`dist/android/q-mahjong-android-v1.1.2.apk`（4,700,729 bytes，debug key 簽署適合 sideload）。
 
 ## 已知限制
 

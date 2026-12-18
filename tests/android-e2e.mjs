@@ -1,5 +1,5 @@
 /**
- * 明星三缺一・Q雀麻將館 — Android WebView 內容的瀏覽器端對端測試
+ * 摸魚三缺一・Q雀麻將館 — Android WebView 內容的瀏覽器端對端測試
  * 以 Android 直式 390×844 視窗載入 android/web，並用同一台伺服器（fast AI）
  * 測：開場／大廳／BGM／語音、大牌心願完整一局與獎勵、經典四人檯、好友四人房（2 真人＋2 AI）。
  * 執行：npm run test:android
@@ -163,11 +163,11 @@ async function runTest(name, fn) {
 }
 
 try {
-  console.log(`\n明星三缺一・Q雀麻將館 E2E · ${baseUrl}\n`);
+  console.log(`\n摸魚三缺一・Q雀麻將館 E2E · ${baseUrl}\n`);
 
   await runTest('Q雀 Android Web：開場／大廳／BGM／搞笑語音／本機設定', async () => {
     const { page, errors } = await newQPage();
-    assert.equal(await page.title(), '明星三缺一・Q雀麻將館');
+    assert.equal(await page.title(), '摸魚三缺一・Q雀麻將館');
     assert.equal(await page.locator('.landing-char').count(), 4);
     await enterHome(page);
     await waitFn(page, () => window.__qmaj.bgm.getState().running && window.__qmaj.bgm.getState().musicOn, null, 'BGM running');
@@ -177,11 +177,16 @@ try {
       bubble: document.querySelector('#speech-bubble')?.innerText || '',
       track: window.__qmaj.bgm.getState().trackName,
       voiceFile: window.__qmaj.voiceBox.current?.file || window.__qmaj.voiceBox.lastFile || '',
+      voiceLang: window.__qmaj.voiceBox.lang,
+      speechLang: window.__qmaj.state.speech?.lang,
     }));
     assert.ok(welcome.bubble.includes('曼妮'), 'welcome bubble should show speaker');
     assert.ok(welcome.speech.length >= 6);
     assert.equal(welcome.track, '夜上海 · 雀躍');
     assert.ok(welcome.voiceFile.startsWith('audio/voice/manni_'), `voice file: ${welcome.voiceFile}`);
+    assert.equal(welcome.voiceLang, 'cantonese', '預設配音語言應為廣東話');
+    assert.equal(welcome.speechLang, 'cantonese');
+    assert.match(welcome.speech, /靚仔靚女|本小姐|今晚/);
 
     await page.locator('.home-char--dabao').click();
     await waitFn(page, () => window.__qmaj.state.speech?.char === 'dabao', null, 'Dabao voice line');
@@ -208,6 +213,11 @@ try {
     await waitFn(page, () => window.__qmaj.state.save.settings.voiceOn === false, null, 'voice off saved');
     await page.locator('[data-toggle="voiceOn"]').check({ force: true });
     await waitFn(page, () => window.__qmaj.state.save.settings.voiceOn === true, null, 'voice on saved');
+    // 切換國語再切回廣東話（預設），兩套配音檔都存在。
+    await page.locator('[data-act="set-voice-lang"][data-lang="mandarin"]').click();
+    await waitFn(page, () => window.__qmaj.voiceBox.lang === 'mandarin' && window.__qmaj.state.save.settings.voiceLang === 'mandarin', null, 'mandarin voice switched');
+    await page.locator('[data-act="set-voice-lang"][data-lang="cantonese"]').click();
+    await waitFn(page, () => window.__qmaj.voiceBox.lang === 'cantonese' && window.__qmaj.state.save.settings.voiceLang === 'cantonese', null, 'cantonese voice switched back');
     await page.locator('.sheet--settings [data-act="close-modal"]').last().click();
     await waitFn(page, () => !document.querySelector('.sheet--settings'), null, 'settings closed');
     await waitFn(page, () => document.querySelector('.profile-card')?.innerText.includes('Q版小雀'), null, 'nickname in home');
@@ -215,6 +225,7 @@ try {
     assert.equal(persisted.profile.nickname, 'Q版小雀');
     assert.equal(persisted.settings.trackId, 'moon');
     assert.equal(persisted.settings.voiceOn, true);
+    assert.equal(persisted.settings.voiceLang, 'cantonese');
     assert.ok(persisted.settings.musicVolume > 0 && persisted.settings.sfxVolume > 0);
     assert.deepEqual(errors, [], `瀏覽器錯誤：${errors.join(' | ')}`);
   });
@@ -229,6 +240,9 @@ try {
     assert.ok(sheetText.includes('十三幺') && sheetText.includes('大四喜') && sheetText.includes('小四喜') && sheetText.includes('大三元'));
     await page.locator('[data-act="start-lesson"][data-lesson="big_four_winds"]').click();
     await page.waitForSelector('.screen--game', { timeout: 5000 });
+    await waitFn(page, () => window.__qmaj.state.current?.view?.phase === 'swap' && window.__qmaj.state.current?.meta?.modeKind === 'easy', null, 'easy opening swap');
+    assert.equal(await page.locator('[data-act="confirm-swap"]').isEnabled(), false);
+    await page.locator('[data-act="skip-swap"]').click();
     await waitFn(page, () => {
       const g = window.__qmaj.state.current;
       return g?.meta?.modeKind === 'easy' && g?.meta?.academy?.lesson?.id === 'big_four_winds' && g?.view?.turn === 0 && g?.view?.phase === 'discard';
@@ -309,7 +323,13 @@ try {
     const { page, errors } = await newQPage();
     await enterHome(page);
     await page.locator('[data-act="start-classic"]').click();
+    await page.waitForSelector('.sheet--ruleSetup', { timeout: 4000 });
+    assert.equal(await page.locator('.rule-card.is-active').getAttribute('data-rule'), 'taiwan');
+    assert.ok((await page.locator('.rule-options').innerText()).includes('最低胡牌台數'));
+    await page.locator('[data-act="start-configured-classic"]').click();
     await page.waitForSelector('.screen--game', { timeout: 5000 });
+    await waitFn(page, () => window.__qmaj.state.current?.view?.phase === 'swap' && window.__qmaj.state.current?.meta?.modeKind === 'classic', null, 'classic opening swap');
+    await page.locator('[data-act="skip-swap"]').click();
     await waitFn(page, () => {
       const g = window.__qmaj.state.current;
       return g?.meta?.modeKind === 'classic' && g?.view?.phase === 'discard' && g?.view?.hand?.length === 17;
@@ -340,6 +360,155 @@ try {
     const iWon = final.result.type === 'win' && final.result.winner === 0;
     assert.equal(await page.locator('.result-card.is-won').count(), iWon ? 1 : 0);
     assert.ok((await page.locator('.result-heading h2').innerText()).length > 0);
+    assert.deepEqual(errors, [], `瀏覽器錯誤：${errors.join(' | ')}`);
+  });
+
+  await runTest('日本 13 張玩法：台灣／日本教學、最低 3 番、開局自選換牌、十本道具書、天胡書自摸', async () => {
+    const { page, errors } = await newQPage();
+    await enterHome(page);
+
+    // 台灣教學
+    await page.locator('[data-act="open-tutorial"][data-tab="taiwan"]').click();
+    await page.waitForSelector('.sheet--tutorial', { timeout: 4000 });
+    const twTutorial = await page.locator('.sheet--tutorial').innerText();
+    assert.ok(twTutorial.includes('台灣 16 張・快速上手') && twTutorial.includes('五副面子') && twTutorial.includes('台數'));
+    assert.equal(await page.locator('.tutorial-tab').count(), 2);
+    // 日本教學
+    await page.locator('[data-act="tutorial-tab"][data-tab="japan"]').click();
+    await waitFn(page, () => document.querySelector('.sheet--tutorial h2')?.innerText.includes('日本 13 張'), null, 'Japan tutorial tab');
+    const jpTutorial = await page.locator('.sheet--tutorial').innerText();
+    assert.ok(jpTutorial.includes('四副面子') && jpTutorial.includes('立直') && jpTutorial.includes('國士無雙') && jpTutorial.includes('最低番數'));
+    await page.locator('.sheet--tutorial .sheet-x').click();
+    await waitFn(page, () => !document.querySelector('.sheet--tutorial'), null, 'tutorial closed');
+
+    // 開局設定：轉日本 13 張、最低 3 番
+    await page.locator('[data-act="start-classic"]').click();
+    await page.waitForSelector('.sheet--ruleSetup', { timeout: 4000 });
+    await page.locator('[data-act="rule-pick"][data-rule="japan"]').click();
+    await waitFn(page, () => window.__qmaj.state.modal?.ruleSet === 'japan' && window.__qmaj.state.modal?.minScore === 1, null, 'Japan rule picked');
+    assert.deepEqual(await page.locator('#rule-min option').evaluateAll((els) => els.map((e) => e.value)), ['1', '2', '3', '4', '5', '6', '8', '10', '12']);
+    assert.ok((await page.locator('.rule-options').innerText()).includes('最低胡牌番數'));
+    await page.locator('#rule-min').selectOption('3');
+    await waitFn(page, () => window.__qmaj.state.modal?.minScore === 3, null, 'min han 3 chosen');
+    await page.locator('[data-act="start-configured-classic"]').click();
+    await page.waitForSelector('.screen--game', { timeout: 5000 });
+    await waitFn(page, () => window.__qmaj.state.current?.view?.phase === 'swap' && window.__qmaj.state.current?.meta?.modeKind === 'classic', null, 'Japan opening swap');
+    const swap = await page.evaluate(() => {
+      const s = window.__qmaj.state;
+      const g = s.current;
+      return {
+        phase: g.view.phase,
+        hand: [...g.view.hand],
+        rule: g.view.ruleSet,
+        min: g.view.minScore,
+        unit: g.meta.unit,
+        items: g.view.items,
+        label: document.querySelector('.mode-label')?.innerText || '',
+        tiles: document.querySelectorAll('.htile').length,
+        opps: document.querySelectorAll('.opp-card').length,
+        actions: [...document.querySelectorAll('.action-row .act')].map((e) => e.innerText.replace(/\n/g, '|')),
+      };
+    });
+    assert.equal(swap.phase, 'swap');
+    assert.equal(swap.hand.length, 14);
+    assert.equal(swap.rule, 'japan');
+    assert.equal(swap.min, 3);
+    assert.equal(swap.unit, '番');
+    assert.equal(swap.items.enabled, true);
+    assert.equal(swap.items.all.length, 10);
+    assert.equal(swap.items.used.length, 0);
+    assert.equal(swap.tiles, 14);
+    assert.equal(swap.opps, 3);
+    assert.ok(swap.label.includes('日本13張') && swap.label.includes('最低3番'));
+    assert.ok(swap.actions.some((a) => a.includes('換走')) && swap.actions.some((a) => a.includes('唔換')));
+    assert.equal(await page.locator('[data-act="confirm-swap"]').isEnabled(), false);
+
+    // 自選 2 張牌換走
+    await page.locator('.htile').nth(0).click();
+    await page.locator('.htile').nth(3).click();
+    await waitFn(page, () => window.__qmaj.state.swapSelectedIds?.length === 2, null, 'two swap tiles selected');
+    assert.equal(await page.locator('.htile.is-selected').count(), 2);
+    assert.equal(await page.locator('[data-act="confirm-swap"]').isEnabled(), true);
+    await page.locator('[data-act="confirm-swap"]').click();
+    await waitFn(page, () => window.__qmaj.state.current?.view?.phase === 'discard', null, 'Japan swap done');
+    const afterSwap = await page.evaluate(() => {
+      const s = window.__qmaj.state;
+      const st = window.__qmaj.local.state;
+      return {
+        hand: [...s.current.view.hand],
+        selected: s.swapSelectedIds.length,
+        total: st.wall.length + st.hands.flat().length + st.discards.flat().length,
+        itemChip: document.querySelector('[data-act="open-items"]')?.innerText.replace(/\n/g, '|') || '',
+      };
+    });
+    assert.equal(afterSwap.hand.length, 14);
+    assert.notDeepEqual(afterSwap.hand, swap.hand);
+    assert.equal(afterSwap.selected, 0);
+    assert.equal(afterSwap.total, 136);
+    assert.ok(afterSwap.itemChip.includes('10/10'));
+
+    // 道具書：查看十本、天眼書、天胡書
+    await page.locator('[data-act="open-items"]').click();
+    await page.waitForSelector('.sheet--items', { timeout: 4000 });
+    assert.equal(await page.locator('.tool-card').count(), 10);
+    const toolNames = await page.locator('.tool-card b').allInnerTexts();
+    for (const name of ['天眼書', '轉運書', '定身書', '點菜書', '召喚書', '天胡書', '財神書', '護身書', '招財書', '封口書']) {
+      assert.ok(toolNames.includes(name), `tool missing: ${name}`);
+    }
+    await page.locator('[data-act="item-pick"][data-item="peek"]').click();
+    await waitFn(page, () => Array.isArray(window.__qmaj.state.modal?.peek) && window.__qmaj.state.modal.peek.length === 5, null, 'peek shows 5 tiles');
+    assert.equal(await page.locator('.peek-tile').count(), 5);
+    await page.locator('[data-act="items-home"]').click();
+    await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
+    assert.ok(await page.locator('[data-act="item-pick"][data-item="peek"]').isDisabled());
+    assert.ok((await page.evaluate(() => window.__qmaj.state.current.view.items.used)).includes('peek'));
+
+    await page.locator('[data-act="item-pick"][data-item="heavenly"]').click();
+    await waitFn(page, () => window.__qmaj.state.current?.view?.items?.used?.includes('heavenly') && window.__qmaj.state.current?.view?.selfActions?.canHu, null, 'heavenly gives a winning big hand');
+    await page.waitForSelector('.sheet--items .tool-card', { timeout: 4000 });
+    const beforeHu = await page.evaluate(() => ({
+      tiles: window.__qmaj.state.current.view.hand.length,
+      canHu: window.__qmaj.state.current.view.selfActions.canHu,
+      total: (() => { const st = window.__qmaj.local.state; return st.wall.length + st.hands.flat().length + st.discards.flat().length; })(),
+    }));
+    assert.equal(beforeHu.tiles, 14);
+    assert.equal(beforeHu.canHu, true);
+    assert.equal(beforeHu.total, 136);
+    await page.locator('.sheet--items .sheet-x').click();
+    await waitFn(page, () => !document.querySelector('.sheet--items'), null, 'items sheet closed');
+    assert.equal(await page.locator('[data-act="self-action"][data-kind="hu"]').count(), 1);
+    await page.locator('[data-act="self-action"][data-kind="hu"]').click();
+    await page.waitForSelector('.result-overlay', { timeout: 5000 });
+    const jpResult = await page.evaluate(() => {
+      const s = window.__qmaj.state;
+      const r = s.current.view.result;
+      return {
+        rule: r.ruleSet,
+        han: r.han,
+        tai: r.tai,
+        fu: r.fu,
+        names: r.breakdown.map((b) => b.name),
+        reward: s.lastReward,
+        coins: s.save.profile.coins,
+        saved: JSON.parse(localStorage.getItem('qmaj_save_v1')),
+        overlayText: document.querySelector('.result-overlay')?.innerText || '',
+      };
+    });
+    assert.equal(jpResult.rule, 'japan');
+    assert.equal(jpResult.han, 11);
+    assert.equal(jpResult.tai, 11);
+    assert.ok(jpResult.fu > 0);
+    for (const name of ['門前清自摸和', '平和', '一杯口', '一氣通貫', '清一色']) assert.ok(jpResult.names.includes(name), `missing yaku ${name}`);
+    assert.equal(jpResult.reward.won, true);
+    assert.equal(jpResult.reward.unit, '番');
+    assert.equal(jpResult.reward.tai, 11);
+    assert.equal(jpResult.reward.base, 110);
+    assert.equal(jpResult.reward.selfDraw, 55);
+    assert.equal(jpResult.reward.total, 265);
+    assert.equal(jpResult.coins, 10265);
+    assert.equal(jpResult.saved.settings.preferredRule, 'japan');
+    assert.equal(jpResult.saved.settings.minHan, 3);
+    assert.ok(jpResult.overlayText.includes('番') && jpResult.overlayText.includes('清一色'));
     assert.deepEqual(errors, [], `瀏覽器錯誤：${errors.join(' | ')}`);
   });
 

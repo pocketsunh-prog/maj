@@ -25,7 +25,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 /**
- * 明星三缺一・Q雀麻將館 — Android WebView 外殼
+ * 摸魚三缺一・Q雀麻將館 — Android WebView 外殼
  *
  * 遊戲的 2D Q版介面、離線四人牌局、大牌心願、獎勵與存檔都打包在 assets（android/web）。
  * 本 Activity 只負責：全螢幕 WebView、硬體返回鍵、SharedPreferences 本機存檔、

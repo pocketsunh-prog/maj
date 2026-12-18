@@ -1,4 +1,4 @@
-/** 明星三缺一 · 畫面模板（无框架，回傳 HTML 字串）。 */
+/** 摸魚三缺一 · 畫面模板（无框架，回傳 HTML 字串）。 */
 import {
   STARS,
   AVATAR_OPTIONS,
@@ -80,7 +80,7 @@ export function fmtScore(n) {
 export function brandMarkup(variant = '') {
   return `<div class="brand brand--${variant || 'full'}">
     <span class="brand-seal" aria-hidden="true"><span>雀</span></span>
-    <span class="brand-words"><b>明星三缺一</b><small>STAR MAHJONG 3D</small></span>
+    <span class="brand-words"><b>摸魚三缺一</b><small>STAR MAHJONG 3D</small></span>
   </div>`;
 }
 
@@ -140,10 +140,10 @@ export function authTemplate(app) {
       <div class="landing-top__note"><span class="live-pip"></span><span>星光牌桌・現正開局</span></div>
     </header>
     <main class="landing-main">
-      <section class="hero-copy" aria-label="明星三缺一">
+      <section class="hero-copy" aria-label="摸魚三缺一">
         <div class="hero-kicker"><span class="hero-kicker__line"></span><span>3D MAHJONG・今夜開桌</span></div>
         <h1 class="hero-title">
-          <span class="hero-title__line">明星</span>
+          <span class="hero-title__line">摸魚</span>
           <span class="hero-title__line hero-title__line--indent">三缺一<span class="hero-seal" aria-hidden="true">雀</span></span>
         </h1>
         <div class="hero-en"><span>STAR</span><i></i><span>MAHJONG</span><i></i><span>3D</span></div>

@@ -1,5 +1,5 @@
 /**
- * 明星三缺一 · 3D 麻雀伺服器
+ * 摸魚三缺一 · 3D 麻雀伺服器
  * ------------------------------------------------------------
  *  - 會員註冊／登入（scrypt 密碼雜湊、Bearer session）
  *  - 單人牌局、組隊練習、大牌學堂（學習／簡易模式）、好友 2v2 連線房間（WebSocket）
@@ -166,6 +166,8 @@ export function createGameServer(options = {}) {
   const port = Number(options.port ?? process.env.PORT ?? DEFAULT_PORT);
   const host = options.host ?? process.env.HOST ?? '0.0.0.0';
   const publicDir = path.resolve(options.publicDir ?? path.join(__dirname, 'public'));
+  // Q雀 2D 網頁版與 Android APK 共用同一份 android/web（由 /q/ 提供）。
+  const qWebDir = path.resolve(options.qWebDir ?? path.join(__dirname, 'android', 'web'));
   const dbPath = path.resolve(options.dbPath ?? process.env.MAJ_DB ?? path.join(__dirname, 'data', 'db.json'));
   const fast = options.fast ?? process.env.MAJ_FAST === '1';
   const timings = {
@@ -1165,7 +1167,7 @@ export function createGameServer(options = {}) {
       return;
     }
     if (req.method === 'GET' && p === '/api/health') {
-      sendJson(res, 200, { ok: true, name: '明星三缺一', rooms: rooms.size, time: Date.now() });
+      sendJson(res, 200, { ok: true, name: '摸魚三缺一', rooms: rooms.size, time: Date.now() });
       return;
     }
     if (req.method === 'POST' && p === '/api/register') {
@@ -1240,10 +1242,17 @@ export function createGameServer(options = {}) {
       res.end('Bad Request');
       return;
     }
+    // Q雀網頁版：/q/ → android/web（與 Android 版同一份 Q版介面／日本台灣規則／道具）。
+    let staticDir = publicDir;
+    if (pathname === '/q' || pathname === '/q/') pathname = '/q/index.html';
+    if (pathname.startsWith('/q/')) {
+      staticDir = qWebDir;
+      pathname = pathname.slice('/q'.length);
+    }
     if (pathname === '/') pathname = '/index.html';
     const relative = pathname.replace(/^\/+/, '');
-    const filePath = path.resolve(publicDir, relative);
-    if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
+    const filePath = path.resolve(staticDir, relative);
+    if (filePath !== staticDir && !filePath.startsWith(staticDir + path.sep)) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Forbidden');
       return;
@@ -1252,7 +1261,7 @@ export function createGameServer(options = {}) {
       if (err || !stat.isFile()) {
         // SPA fallback for non-file paths without extension
         if (!path.extname(pathname)) {
-          const indexFile = path.join(publicDir, 'index.html');
+          const indexFile = path.join(staticDir, 'index.html');
           fs.readFile(indexFile, (e2, data) => {
             if (e2) {
               res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -1412,7 +1421,7 @@ async function main() {
     app.httpServer.listen(app.port, app.host, resolve);
   });
   console.log('');
-  console.log('  ♠ 明星三缺一 · 3D 麻雀 ♠');
+  console.log('  ♠ 摸魚三缺一 · 3D 麻雀 ♠');
   console.log(`  本機網址：http://localhost:${app.port}`);
   if (app.host === '0.0.0.0') {
     const nets = Object.values((await import('node:os')).networkInterfaces())

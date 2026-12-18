@@ -1,9 +1,10 @@
 /**
- * 明星三缺一・Q雀麻將館 — 2D Q版手機介面模板
+ * 摸魚三缺一・Q雀麻將館 — 2D Q版手機介面模板
  * 只回傳 HTML 字串，事件與狀態都由 main.js 處理。
  */
 import { TILE_NAMES, getTileType } from '../../../shared/engine.mjs';
 import { LESSONS, getLesson, getAcademyProgress } from '../../../shared/academy.mjs';
+import { ITEMS, getItem } from './items.js';
 
 export function fmtNumber(n) {
   const num = Number(n) || 0;
@@ -69,7 +70,7 @@ export function icon(name, cls = '') {
 export function brandMarkup(variant = '') {
   return `<div class="qbrand qbrand--${variant}">
     <span class="qbrand__seal" aria-hidden="true"><span>雀</span></span>
-    <span class="qbrand__words"><b>明星三缺一</b><small>Q雀麻將館</small></span>
+    <span class="qbrand__words"><b>摸魚三缺一</b><small>Q雀麻將館</small></span>
   </div>`;
 }
 
@@ -111,7 +112,7 @@ export function landingHtml(state) {
     </header>
     <main class="landing__main">
       <div class="landing__kicker"><i>NEW</i><span>Q 版明星陪你開檯</span></div>
-      <h1 class="landing__title"><span>明星三缺一</span><em>Q 雀麻將館</em></h1>
+      <h1 class="landing__title"><span>摸魚三缺一</span><em>Q 雀麻將館</em></h1>
       <p class="landing__lead">四位 Q 版公仔・搞笑語音對白・原創歌廳配樂<br>今晚，邊個會食大牌？</p>
       <div class="landing__stage" aria-label="Q版明星公仔">
         <div class="landing__stars">${CHAR_IDS.map((id) => `<button type="button" class="landing-char landing-char--${id}" data-act="char" data-char="${id}" aria-label="同${CHAR_META[id].label}打招呼">
@@ -165,7 +166,7 @@ export function homeHtml(state) {
       <section class="mode-list" aria-label="選擇玩法">
         <button type="button" class="qmode qmode--classic" data-act="start-classic">
           <span class="qmode__ico">${icon('tile')}</span>
-          <span class="qmode__copy"><b>經典四人檯</b><small>你 ＋ 大寶・周先生・紅紅</small><em>完整吃碰槓胡・台數計分</em></span>
+          <span class="qmode__copy"><b>經典四人檯</b><small>台灣 16 張／日本 13 張・十本道具書</small><em>開局自選換牌・可設最低胡牌門檻</em></span>
           <span class="qmode__go">${icon('chevron')}</span>
         </button>
         <button type="button" class="qmode qmode--easy" data-act="open-lessons">
@@ -187,6 +188,10 @@ export function homeHtml(state) {
         <div><b>${fmtNumber(p.bigWins)}</b><span>大牌次數</span></div>
       </section>
       ${history.length ? `<section class="history-line"><span>${icon('book')} 最近一局</span><p>${esc(history[0].title || (history[0].won ? '你食糊了！' : '再戰下一局'))}${history[0].won ? `・+${fmtNumber(history[0].reward)} 雀幣` : ''}</p></section>` : ''}
+      <div class="home-guides" aria-label="玩法教學">
+        <button type="button" class="guide-btn guide-btn--jp" data-act="open-tutorial" data-tab="japan"><span class="guide-flag">日</span><b>日本 13 張教學</b><small>役・立直・最低番數</small></button>
+        <button type="button" class="guide-btn guide-btn--tw" data-act="open-tutorial" data-tab="taiwan"><span class="guide-flag">台</span><b>台灣 16 張教學</b><small>台數・吃碰槓・胡牌門檻</small></button>
+      </div>
       <p class="local-note">${icon('lock')} 暱稱、雀幣、積分與戰績只儲存在這部手機上・無需註冊</p>
     </main>
   </div>`;
@@ -246,9 +251,13 @@ export function settingsHtml(state) {
     </div>
     <div class="setting-block">
       <div class="setting-title">${icon('smile')} 搞笑語音對白</div>
-      <label class="switch-row"><span>${icon('smile')} 播放明星語音（同步字幕）</span><input type="checkbox" data-toggle="voiceOn" ${s.voiceOn ? 'checked' : ''}><i class="qswitch"></i></label>
+      <div class="track-pick voice-lang-pick" role="group" aria-label="配音語言">
+        <button type="button" class="track-btn ${s.voiceLang !== 'mandarin' ? 'is-active' : ''}" data-act="set-voice-lang" data-lang="cantonese"><b>廣東話（預設）</b><small>抵死搞笑・粵語配音</small></button>
+        <button type="button" class="track-btn ${s.voiceLang === 'mandarin' ? 'is-active' : ''}" data-act="set-voice-lang" data-lang="mandarin"><b>國語</b><small>台灣國語配音</small></button>
+      </div>
+      <label class="switch-row"><span>${icon('smile')} 播放 Q版雀友語音（同步字幕）</span><input type="checkbox" data-toggle="voiceOn" ${s.voiceOn ? 'checked' : ''}><i class="qswitch"></i></label>
       <label class="range-row"><span>語音音量</span><input type="range" min="0" max="100" value="${Math.round(s.voiceVolume * 100)}" data-range="voiceVolume" aria-label="語音音量"><output data-out="voiceVolume">${Math.round(s.voiceVolume * 100)}</output></label>
-      <p class="setting-hint">${icon('tip')} 真人感神經語音（預先合成 MP3，不是真人錄音）；按「儲存並返回」後，回大廳點 Q 版公仔就能聽他們鬥嘴。</p>
+      <p class="setting-hint">${icon('tip')} 預設係廣東話搞笑神經語音（預先合成 MP3，不是真人錄音）；按「儲存並返回」後，回大廳點 Q 版公仔就能聽他們鬥嘴。</p>
     </div>
     <div class="setting-block">
       <div class="setting-title">${icon('tile')} 牌桌音效</div>
@@ -407,7 +416,14 @@ export function gameHtml(state) {
   const you = seats[youSeat] || { name: '你', score: 0 };
   const easy = meta.modeKind === 'easy';
   const online = meta.modeKind === 'online';
+  const classicLocal = !easy && !online;
   const lesson = meta.academy?.lesson || null;
+  const isJapan = (meta.ruleSet || view.ruleSet) === 'japan';
+  const unit = isJapan ? '番' : '台';
+  const minScore = Number(view.minScore ?? meta.minScore ?? 0) || 0;
+  const swapMode = view.phase === 'swap';
+  const swapSelected = swapMode && Array.isArray(state.swapSelectedIds) ? state.swapSelectedIds : [];
+  const items = view.items || { enabled: false, used: [], all: [] };
   const youChar = 'player';
   const rel = (abs) => ((abs - youSeat) % 4 + 4) % 4;
   const absOfRel = (r) => (youSeat + r) % 4;
@@ -461,14 +477,20 @@ export function gameHtml(state) {
   const handHtml = hand.map((id) => {
     const type = getTileType(id);
     const drawn = id === view.drawnTileId;
-    const sel = id === selId;
+    const sel = swapMode ? swapSelected.includes(id) : id === selId;
     return `<button type="button" class="htile tf tf-${type} ${drawn ? 'is-drawn' : ''} ${sel ? 'is-selected' : ''}" data-act="tap-tile" data-tile="${id}" aria-label="${esc(TILE_NAMES[type])}${drawn ? '，剛摸到' : ''}" aria-pressed="${sel}"></button>`;
   }).join('');
 
   // ── 操作列 ──────────────────────────────────────────────────────
   let actionHtml = '';
   let statusText = '';
-  if (view.phase === 'claiming') {
+  if (view.phase === 'swap') {
+    actionHtml = `<button type="button" class="act act--discard" data-act="confirm-swap" ${swapSelected.length ? '' : 'disabled'}>換走<small>${swapSelected.length}/3 張</small></button>
+      <button type="button" class="act act--pass" data-act="skip-swap">唔換<small>直接開波</small></button>`;
+    statusText = swapSelected.length
+      ? `開局換牌：已揀 ${swapSelected.length}/3 張，按「換走」同牌牆隨機交換`
+      : '開局換牌：揀最多 3 張唔想要嘅手牌換走，或者直接開波';
+  } else if (view.phase === 'claiming') {
     if (view.claimOptions) {
       const o = view.claimOptions;
       const d = locked ? 'disabled' : '';
@@ -485,13 +507,14 @@ export function gameHtml(state) {
     const sa = view.selfActions || { canHu: false, angang: [], addGang: [] };
     const d = locked ? 'disabled' : '';
     const buttons = [];
-    if (sa.canHu) buttons.push(`<button type="button" class="act act--hu act--pulse" data-act="self-action" data-kind="hu" ${d}>自摸<small>${easy ? '達成心願！' : '胡牌！'}</small></button>`);
+    if (sa.canHu) buttons.push(`<button type="button" class="act act--hu act--pulse" data-act="self-action" data-kind="hu" ${d}>自摸<small>${easy ? '達成心願！' : isJapan ? '和牌！' : '胡牌！'}</small></button>`);
+    if (sa.riichi) buttons.push(`<button type="button" class="act act--jade" data-act="self-action" data-kind="riichi" ${d}>立直<small>+1 番</small></button>`);
     for (const t of sa.angang || []) buttons.push(`<button type="button" class="act act--gold" data-act="self-action" data-kind="angang" data-type="${t}" ${d}>暗槓<small>${esc(TILE_NAMES[t])}</small></button>`);
     for (const t of sa.addGang || []) buttons.push(`<button type="button" class="act act--gold" data-act="self-action" data-kind="addgang" data-type="${t}" ${d}>加槓<small>${esc(TILE_NAMES[t])}</small></button>`);
     if (selType != null) buttons.unshift(`<button type="button" class="act act--discard" data-act="discard-selected" ${d}>打出<small>${esc(TILE_NAMES[selType])}</small></button>`);
     buttons.push(`<button type="button" class="act act--hint" data-act="hint" ${d}>${icon('tip')}<span>提示</span></button>`);
     actionHtml = buttons.join('');
-    statusText = selType != null ? `已選 ${TILE_NAMES[selType]}・再按一次或按「打出」` : sa.canHu ? `大牌完成！按「自摸」${easy ? '達成心願' : '胡牌'}` : easy ? '好運摸牌已就緒・點選手牌打出' : '輪到你了・點選手牌打出';
+    statusText = selType != null ? `已選 ${TILE_NAMES[selType]}・再按一次或按「打出」` : sa.canHu ? `大牌完成！按「自摸」${easy ? '達成心願' : isJapan ? '和牌' : '胡牌'}` : easy ? '好運摸牌已就緒・點選手牌打出' : (sa.huReason && (sa.huReason.includes('未達到') || sa.huReason.includes('沒有役')) ? `胡牌門檻：${sa.huReason}` : '輪到你了・點選手牌打出');
   } else if (view.phase === 'discard' || view.phase === 'claiming') {
     statusText = view.turn != null ? `${esc(seats[view.turn]?.name || '雀友')}思考中…` : '等候中…';
   }
@@ -508,9 +531,10 @@ export function gameHtml(state) {
       <button type="button" class="g-ico-btn" data-act="toggle-music" aria-label="背景音樂">${icon(state.save.settings.musicOn ? 'music' : 'musicOff')}</button>
     </header>
     <div class="game-mode-line">
-      <span class="mode-label mode-label--${easy ? 'easy' : online ? 'online' : 'classic'}">${easy ? `大牌心願・${esc(lesson?.name || '')}` : online ? `好友四人房${meta.code ? '・' + esc(meta.code) : ''}` : '經典四人檯'}</span>
+      <span class="mode-label mode-label--${easy ? 'easy' : online ? 'online' : 'classic'}">${easy ? `大牌心願・${esc(lesson?.name || '')}` : online ? `好友四人房${meta.code ? '・' + esc(meta.code) : ''}` : `經典・${isJapan ? '日本13張' : '台灣16張'}・最低${minScore}${unit}${minScore === 0 ? '（不限）' : ''}`}</span>
       ${easy && lesson ? `<button type="button" class="goal-chip ${view.selfActions?.canHu ? 'is-ready' : ''}" data-act="open-target"><span>心願 ${goal.progress.matched}/${goal.progress.total}</span><small>${esc(goal.text)}</small>${icon('chevron')}</button>` : ''}
       ${online && meta.code ? `<button type="button" class="goal-chip" data-act="copy-room"><span>房號 ${esc(meta.code)}</span><small>四人各自計分</small>${icon('copy')}</button>` : ''}
+      ${classicLocal && items.enabled ? `<button type="button" class="goal-chip item-chip" data-act="open-items"><span>道具書</span><small>${items.all.length - items.used.length}/${items.all.length} 本</small>${icon('book')}</button>` : ''}
     </div>
 
     <div class="opp-row">${oppHtml}</div>
@@ -552,6 +576,8 @@ export function resultHtml(state) {
   const winnerChar = isDraw ? 'player' : charForSeat(room, r.winner);
   const easy = meta.modeKind === 'easy';
   const online = meta.modeKind === 'online';
+  const isJapan = (meta.ruleSet || view.ruleSet || r.ruleSet) === 'japan';
+  const unit = isJapan ? '番' : '台';
   const lesson = meta.academy?.lesson || null;
   const iWon = !isDraw && r.winner === youSeat;
   const reward = state.lastReward;
@@ -562,13 +588,13 @@ export function resultHtml(state) {
     kicker = easy ? '心願差一點點就完成，再練一次！' : '牌牆摸完，大家握手言和。';
   } else if (easy && iWon) {
     title = `${lesson?.name || '大牌'}・達成！`;
-    kicker = `自摸完成心願・本局 ${r.tai} 台`;
+    kicker = `自摸完成心願・本局 ${r.tai} ${unit}`;
   } else if (iWon) {
     title = '你食糊啦！';
-    kicker = `${r.winType === 'zimo' ? '自摸' : `食了 ${seats[r.from]?.name || '對手'} 打出的牌`}・本局 ${r.tai} 台`;
+    kicker = `${r.winType === 'zimo' ? '自摸' : `食了 ${seats[r.from]?.name || '對手'} 打出的牌`}・本局 ${r.tai} ${unit}`;
   } else {
     title = `${winner.name || '明星'} 胡牌`;
-    kicker = `${r.winType === 'zimo' ? '自摸' : '食糊'}・共 ${r.tai} 台`;
+    kicker = `${r.winType === 'zimo' ? '自摸' : '食糊'}・共 ${r.tai} ${unit}`;
   }
 
   // 和牌手牌
@@ -580,18 +606,18 @@ export function resultHtml(state) {
       return `<span class="win-tile-wrap">${tileTypeFace(getTileType(id), `tf--win ${isWin ? 'is-winning-tile' : ''}`)}</span>`;
     }).join('');
     const meldTiles = (r.winningMelds || []).map((m) => `<span class="result-meld">${(m.tiles || (m.kind === 'peng' ? [m.tile, m.tile, m.tile] : [m.tile, m.tile, m.tile, m.tile])).map((t) => tileFace(t, 'tf--win-meld')).join('')}</span>`).join('');
-    winHandHtml = `<div class="result-hand"><div class="result-label"><span>和牌牌型</span><small>${esc(winner.name || '')}・${r.tai} 台</small></div><div class="win-hand">${baseTiles}</div>${meldTiles ? `<div class="win-melds">${meldTiles}</div>` : ''}</div>`;
+    winHandHtml = `<div class="result-hand"><div class="result-label"><span>和牌牌型${isJapan && r.fu ? `・${r.fu} 符` : ''}</span><small>${esc(winner.name || '')}・${r.tai} ${unit}</small></div><div class="win-hand">${baseTiles}</div>${meldTiles ? `<div class="win-melds">${meldTiles}</div>` : ''}</div>`;
   }
 
   const breakdownHtml = !isDraw
-    ? `<ul class="breakdown">${r.breakdown.map((b) => `<li><span>${esc(b.name)}</span><b>+${b.tai} 台</b></li>`).join('')}</ul>`
+    ? `<ul class="breakdown">${r.breakdown.map((b) => `<li><span>${esc(b.name)}</span><b>+${b.tai} ${unit}</b></li>`).join('')}</ul>`
     : '';
 
   let rewardHtml = '';
   if (reward && reward.won) {
     rewardHtml = `<div class="reward-box">
       <div class="reward-head"><span class="reward-ico">${icon('money')}</span><div><small>本局雀幣獎勵・模擬</small><strong>+${fmtNumber(reward.total)}</strong></div><span class="reward-tag">已存入本機</span></div>
-      <ul class="reward-lines"><li><span>台數 ${reward.tai} × 10</span><b>+${fmtNumber(reward.base)}</b></li>${reward.selfDraw ? `<li><span>自摸紅利</span><b>+${fmtNumber(reward.selfDraw)}</b></li>` : ''}${reward.bonuses.map((b) => `<li><span>${esc(b.name)} 大牌加成</span><b>+${fmtNumber(b.amount)}</b></li>`).join('')}</ul>
+      <ul class="reward-lines"><li><span>${unit}數 ${reward.tai} × 10</span><b>+${fmtNumber(reward.base)}</b></li>${reward.selfDraw ? `<li><span>自摸紅利</span><b>+${fmtNumber(reward.selfDraw)}</b></li>` : ''}${reward.bonuses.map((b) => `<li><span>${esc(b.name)} 大牌加成</span><b>+${fmtNumber(b.amount)}</b></li>`).join('')}${(reward.rewardMultiplier || 1) > 1 ? `<li><span>招財書 ×${reward.rewardMultiplier}</span><b>×${reward.rewardMultiplier}</b></li>` : ''}</ul>
       <div class="reward-balance"><span>雀幣餘額</span><b>${fmtNumber(state.save.profile.coins)}</b></div>
     </div>`;
   } else if (reward) {
@@ -634,7 +660,7 @@ export function resultHtml(state) {
       ${winHandHtml}
       <div class="result-grid">
         <div class="result-tai">
-          ${!isDraw ? `<div class="tai-big"><small>本局台數</small><strong>${r.tai}<span>台</span></strong></div>${breakdownHtml}` : `<p class="draw-copy">${easy ? '心願未完成，再練一次就能得心應手。' : '這局無人胡牌，桌面上沒有輸家。'}</p>`}
+          ${!isDraw ? `<div class="tai-big"><small>本局${unit}數</small><strong>${r.tai}<span>${unit}</span></strong></div>${breakdownHtml}` : `<p class="draw-copy">${easy ? '心願未完成，再練一次就能得心應手。' : '這局無人胡牌，桌面上沒有輸家。'}</p>`}
         </div>
         ${rewardHtml}
       </div>
@@ -737,6 +763,171 @@ export function leaveHtml(state) {
     <div class="leave-actions"><button type="button" class="btn btn--ghost" data-act="close-modal">再打一陣</button><button type="button" class="btn btn--danger" data-act="confirm-leave">確定離開</button></div>`);
 }
 
+// ------------------------------------------------------------------
+// 開局設定：台灣 16 張／日本 13 張、最低胡牌門檻
+// ------------------------------------------------------------------
+export function ruleSetupHtml(state) {
+  const m = state.modal || {};
+  const rule = m.ruleSet === 'japan' ? 'japan' : 'taiwan';
+  const unit = rule === 'japan' ? '番' : '台';
+  const opts = rule === 'japan' ? [1, 2, 3, 4, 5, 6, 8, 10, 12] : [0, 1, 2, 3, 4, 5, 6, 8, 10, 12];
+  let min = Number(m.minScore);
+  if (!Number.isFinite(min) || !opts.includes(min)) min = rule === 'japan' ? 1 : 0;
+  return sheetShell('ruleSetup', `<div class="sheet-head">
+      <span class="eyebrow">單人經典・開局設定</span>
+      <h2>揀玩法，再定胡牌門檻</h2>
+      <p>今晚想打台灣 16 張，還是日本 13 張？仲可以自選最低胡牌${unit}數、開局換牌同十本道具書！</p>
+    </div>
+    <div class="rule-pick-grid" role="group" aria-label="選擇規則">
+      <button type="button" class="rule-card ${rule === 'taiwan' ? 'is-active' : ''}" data-act="rule-pick" data-rule="taiwan">
+        <span class="rule-flag">台</span><b>台灣 16 張</b><small>五副面子＋一對眼・計台</small><em>吃碰槓・十三幺・大四喜</em>
+      </button>
+      <button type="button" class="rule-card ${rule === 'japan' ? 'is-active' : ''}" data-act="rule-pick" data-rule="japan">
+        <span class="rule-flag">日</span><b>日本 13 張</b><small>四副面子＋一對眼・役種計番</small><em>立直・平和・七對子・國士無雙</em>
+      </button>
+    </div>
+    <div class="rule-options">
+      <label class="setting-label" for="rule-min">最低胡牌${unit}數 <small>${rule === 'japan' ? '日本：無役不能胡，最少 1 番' : '台灣：0 = 有牌型就可以胡'}</small></label>
+      <select class="qinput rule-select" id="rule-min" data-role="rule-min" aria-label="最低胡牌${unit}數">
+        ${opts.map((n) => `<option value="${n}" ${n === min ? 'selected' : ''}>${n === 0 ? '不限・有合法牌型即可' : `最低 ${n} ${unit}`}</option>`).join('')}
+      </select>
+      <p class="setting-hint">${icon('tip')} 未達門檻唔可以胡牌（自摸與接炮都一樣）；按「提示」時若已聽牌會顯示仲差幾${unit}。明星 AI 同樣要守門檻。</p>
+    </div>
+    <div class="rule-perks">
+      <div><span>${icon('refresh')}</span><b>開局自選換牌</b><small>每局開頭可揀最多 3 張唔想要嘅手牌，同牌牆隨機對換；唔換就按「直接開波」。</small></div>
+      <div><span>${icon('book')}</span><b>十本道具書</b><small>每局每本可用一次：天眼、轉運、定身、點菜、召喚、天胡、財神、護身、招財、封口。</small></div>
+    </div>
+    <div class="rule-actions">
+      <button type="button" class="btn btn--ghost-dark" data-act="open-tutorial" data-tab="${rule}">${icon('book')} 睇玩法教學</button>
+      <button type="button" class="btn btn--sun" data-act="start-configured-classic"><span>開始對局</span>${icon('play')}</button>
+    </div>
+    <p class="sheet-note">${icon('lock')} 偏好規則與門檻會記響呢部手機；對局時按上方「道具書」揀即刻要用嘅道具。</p>`);
+}
+
+const JAPAN_YAKU_GUIDE = [
+  ['立直', '+1 番', '門前清聽牌時宣告；按一按即立直，之後摸打至和牌（簡化版不計裏寶牌、振聽）。'],
+  ['門前清自摸和', '+1 番', '沒有吃、碰、明槓，靠自己摸到和牌張。'],
+  ['斷幺九', '+1 番', '整副牌只有二至八的中張，冇么九同字牌。'],
+  ['役牌', '+1 番', '白、發、中任一組刻子；自風牌、圈風牌刻子亦各 +1。'],
+  ['平和', '+1 番', '門前清、四副順子、非役牌嘅一對眼。'],
+  ['一杯口', '+1 番', '門前清有兩副完全相同嘅順子。'],
+  ['七對子', '+2 番', '十四張牌剛好七個對子（四張相同唔算兩對）。'],
+  ['一氣通貫', '+2／+1 番', '同一花色 123、456、789 各一副；門前清 2 番。'],
+  ['對對和', '+2 番', '四副面子全部係刻子或槓。'],
+  ['混一色／清一色', '+3／+6 番', '得一種花色＋字牌（混一色）或淨係一種花色（清一色）；副露會減 1 番。'],
+  ['國士無雙', '+13 番', '十三種么九與字牌各一，再加其中一張重複。'],
+];
+
+export function tutorialHtml(state) {
+  const tab = state.modal?.tab === 'japan' ? 'japan' : 'taiwan';
+  const tabs = `<div class="tutorial-tabs" role="tablist" aria-label="規則教學">
+    <button type="button" role="tab" aria-selected="${tab === 'taiwan'}" class="tutorial-tab ${tab === 'taiwan' ? 'is-active' : ''}" data-act="tutorial-tab" data-tab="taiwan"><i class="tab-flag">台</i> 台灣 16 張</button>
+    <button type="button" role="tab" aria-selected="${tab === 'japan'}" class="tutorial-tab ${tab === 'japan' ? 'is-active' : ''}" data-act="tutorial-tab" data-tab="japan"><i class="tab-flag">日</i> 日本 13 張</button>
+  </div>`;
+  if (tab === 'japan') {
+    const sample = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12];
+    return sheetShell('tutorial', `<div class="sheet-head">
+        <span class="eyebrow">日本麻雀・四副面子一對眼＋役</span>
+        <h2>日本 13 張・快速上手</h2>
+        <p>同台灣 16 張最大分別：每人少三張牌，而且<b>要有「役」先可以和牌</b>。本作為休閒簡化東風戰：不設花牌、寶牌、振聽、一發與符數上限，分數就是番數（零和）。</p>
+      </div>
+      ${tabs}
+      <ol class="tutorial-steps">
+        <li><span>1</span><div><b>每人 13 張・莊家 14 張</b><p>輪到你摸一張、打一張。門前清可以吃、碰、明槓嗎？唔可以！一旦副露就失去立直與部分役種，但可以靠役牌、斷幺九等胡牌。</p></div></li>
+        <li><span>2</span><div><b>和牌形狀</b><p>四副面子（順子或刻子、槓）＋一對眼；特殊形狀有七對子與國士無雙。冇「役」就算形狀齊全都唔可以和牌。</p></div></li>
+        <li><span>3</span><div><b>立直：門前清聽牌撳「立直」</b><p>立直 +1 番；之後照常摸打。本作簡化為即時加番，不設振聽限制。</p></div></li>
+        <li><span>4</span><div><b>計番與最低番數</b><p>每個役加起上嚟就係番數；開局前可設「最低胡牌番數」。按自摸／胡之前，系統會檢查役種與門檻，未夠就唔會俾你食糊。</p></div></li>
+      </ol>
+      <div class="tutorial-sample"><div class="result-label"><span>示範牌型・14 張</span><small>平和＋一氣通貫＝3 番（門清）</small></div><div class="goal-tiles">${sample.map((t) => tileTypeFace(t, 'tf--goal')).join('')}</div><p>一萬二萬三萬・四萬五萬六萬・七萬八萬九萬・一筒二筒三筒・四筒四筒。</p></div>
+      <details class="tutorial-yaku" open><summary>${icon('star')} 本作支援的役種一覽</summary><ul>${JAPAN_YAKU_GUIDE.map(([n, v, d]) => `<li><b>${n}</b><i>${v}</i><p>${d}</p></li>`).join('')}</ul></details>
+      <div class="tutorial-cta"><button type="button" class="btn btn--sun btn--full" data-act="tutorial-start" data-rule="japan">立即開一枱日本 13 張 ${icon('play')}</button></div>
+      <p class="sheet-note">${icon('tip')} 新手推薦先玩日本普通經典（不限道具）：可以由角色對話學習役牌／斷幺九；撳「提示」識別應該打邊張。</p>`);
+  }
+  const sampleTw = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15];
+  return sheetShell('tutorial', `<div class="sheet-head">
+      <span class="eyebrow">台灣麻雀・五副面子一對眼</span>
+      <h2>台灣 16 張・快速上手</h2>
+      <p>台灣 16 張比日本多三張牌：每人 16 張、莊家 17 張，五副面子＋一對眼；有吃、碰、槓、台數計分。</p>
+    </div>
+    ${tabs}
+    <ol class="tutorial-steps">
+      <li><span>1</span><div><b>開局與摸打</b><p>莊家 17 張、其他三家 16 張。輪到你摸一張再打一張；手牌任何時候都只可以打自己有的牌。</p></div></li>
+      <li><span>2</span><div><b>五副面子＋一對眼</b><p>五副面子可以係順子（同花色連續三張）或刻子（三張相同）；加一對眼就胡牌。十三幺係例外：17 張全么九與字牌、13 種齊全（其中 4 張重複）。</p></div></li>
+      <li><span>3</span><div><b>吃碰槓胡</b><p><b>吃</b>只可以食上家打出的牌；<b>碰</b>、<b>槓</b>不限。優先順序：胡 ＞ 槓 ＞ 碰 ＞ 吃；同一張牌有人胡就胡先。</p></div></li>
+      <li><span>4</span><div><b>台數＝分數</b><p>底台 1；門清自摸 3、自摸 1、碰碰胡 4、混一色 4、清一色 8、字一色 8、大三元 8、大四喜 32、小四喜 16、十三幺 32。開局前可設定最低胡牌台數；食糊會按台數計雀幣。</p></div></li>
+      <li><span>5</span><div><b>開局換牌＋道具書</b><p>開局可自選最多 3 張手牌換走；經典單機有十本道具書（每局每本一次），令你摸魚都摸得聰明啲！</p></div></li>
+    </ol>
+    <div class="tutorial-sample"><div class="result-label"><span>示範牌型・17 張</span><small>五副順子＋一對眼睛・門清</small></div><div class="goal-tiles">${sampleTw.map((t) => tileTypeFace(t, 'tf--goal')).join('')}</div><p>萬子：一萬二萬三萬、四萬五萬六萬、七萬八萬九萬。筒子：一筒二筒三筒、四筒五筒六筒。眼睛：七筒一對。合共 17 張。</p></div>
+    <div class="tutorial-cta"><button type="button" class="btn btn--sun btn--full" data-act="tutorial-start" data-rule="taiwan">立即開一枱台灣 16 張 ${icon('play')}</button></div>
+    <p class="sheet-note">${icon('tip')} 想專心做大牌？返大廳揀「大牌心願・簡易模式」：十三幺、大四喜、小四喜、大三元、字一色、清一色，開局已經幫你鋪好路。</p>`);
+}
+
+// ------------------------------------------------------------------
+// 十本道具書
+// ------------------------------------------------------------------
+export function itemsHtml(state) {
+  const cur = state.current;
+  const modal = state.modal || {};
+  if (!cur?.view?.items) return '';
+  const view = cur.view;
+  const info = view.items;
+  if (Array.isArray(modal.peek)) {
+    return sheetShell('items', `<div class="sheet-head">
+        <span class="eyebrow">天眼書・牌牆透視</span>
+        <h2>牌牆最頭 ${modal.peek.length} 張</h2>
+        <p>只有你見到呢 ${modal.peek.length} 張牌：記住佢哋，計劃下一步摸牌同防守。</p>
+      </div>
+      <div class="peek-row">${modal.peek.map((t, i) => `<span class="peek-tile"><small>第 ${i + 1} 張</small>${tileTypeFace(t, 'tf--goal')}</span>`).join('')}</div>
+      <div class="target-actions"><button type="button" class="btn btn--ghost-dark" data-act="items-home">返回道具書</button><button type="button" class="btn btn--sun" data-act="close-modal">繼續打牌 ${icon('arrow')}</button></div>`);
+  }
+  if (modal.pending) {
+    const item = getItem(modal.pending);
+    if (!item) return sheetShell('items', `<div class="sheet-head"><h2>找不到道具</h2></div><button type="button" class="btn btn--jade btn--full" data-act="items-home">返回道具書</button>`);
+    let chooser = '';
+    if (item.target === 'handTile') {
+      const seen = new Set();
+      const buttons = [...view.hand].reverse().map((id) => {
+        const t = getTileType(id);
+        if (seen.has(t)) return '';
+        seen.add(t);
+        return `<button type="button" class="pick-tile" data-act="item-apply" data-item="${item.id}" data-arg="${id}" aria-label="換走 ${TILE_NAMES[t]}">${tileTypeFace(t, 'tf--goal')}<small>${TILE_NAMES[t]}</small></button>`;
+      }).join('');
+      chooser = `<p class="item-chooser-hint">${icon('refresh')} 揀一張你想換走嘅手牌：${esc(item.desc)}</p><div class="pick-tile-grid">${buttons}</div>`;
+    } else if (item.target === 'opponent') {
+      const seats = cur.room?.seats || [];
+      chooser = `<p class="item-chooser-hint">${icon('tip')} 揀一位對手定身：${esc(item.desc)}</p><div class="pick-seat-list">${[1, 2, 3].map((abs) => {
+        const s = seats[abs] || {};
+        const char = seatCharacterId(s);
+        return `<button type="button" class="pick-seat" data-act="item-apply" data-item="${item.id}" data-arg="${abs}">${charImg(char, 'pick-seat__img')}<span><b>${esc(s.name || '對手')}</b><small>${view.handCounts?.[abs] ?? '—'} 張手牌</small></span>${icon('chevron')}</button>`;
+      }).join('')}</div>`;
+    } else if (item.target === 'tileType') {
+      chooser = `<p class="item-chooser-hint">${icon('tip')} 揀一款牌：${esc(item.desc)}</p><div class="pick-type-grid">${Array.from({ length: 34 }, (_, t) => `<button type="button" class="pick-type" data-act="item-apply" data-item="${item.id}" data-arg="${t}" aria-label="${TILE_NAMES[t]}">${tileTypeFace(t, 'tf--goal')}</button>`).join('')}</div>`;
+    }
+    return sheetShell('items', `<div class="sheet-head">
+        <span class="eyebrow">道具書・${esc(item.tag)}</span>
+        <h2>${item.glyph} ${esc(item.name)}</h2>
+        <p>${esc(item.desc)}</p>
+      </div>${chooser}
+      <div class="target-actions"><button type="button" class="btn btn--ghost-dark" data-act="items-home">返回道具書</button></div>`);
+  }
+  const cards = ITEMS.map((it) => {
+    const used = info.used.includes(it.id);
+    const active = (it.id === 'shield' && info.shield) || (it.id === 'treasure' && info.rewardMultiplier > 1) || (it.id === 'wealth' && info.scoreBonus > 0) || (it.id === 'silence' && info.silence) || (it.id === 'summon' && info.drawWish) || (it.id === 'order' && info.gift);
+    return `<button type="button" class="tool-card ${used ? 'is-used' : ''} ${active ? 'is-active' : ''}" data-act="item-pick" data-item="${it.id}" ${used ? 'disabled' : ''}>
+      <span class="tool-card__glyph">${it.glyph}</span><span class="tool-card__tag">${esc(it.tag)}</span>
+      <b>${esc(it.name)}</b><small>${esc(it.desc)}</small>
+      <em>${used ? '本局已用・下局再嚟' : active ? '生效中' : '點擊使用 →'}</em>
+    </button>`;
+  }).join('');
+  return sheetShell('items', `<div class="sheet-head">
+      <span class="eyebrow">十本道具書・每局每本可用一次</span>
+      <h2>摸魚都要有法寶！</h2>
+      <p>${view.items.enabled ? `本局已用 ${info.used.length}/10 本。` : '道具書只限單人經典牌局。'}用完道具記得按「自摸」或打出手牌完成回合；牌局完結會重置。</p>
+    </div>
+    <div class="tool-grid">${cards}</div>
+    <p class="sheet-note">${icon('tip')} 「天胡書」只可喺冇副露、輪到你出牌時用：會將手牌重組為一副可自摸大牌。「點菜書」指定嘅牌如果對手手上冇就會使用失敗，唔會扣次數。</p>`);
+}
+
 export function modalHtml(state) {
   if (!state.modal) return '';
   const type = state.modal.type;
@@ -747,5 +938,8 @@ export function modalHtml(state) {
   if (type === 'target') return targetHtml(state);
   if (type === 'help') return helpHtml(state);
   if (type === 'leave') return leaveHtml(state);
+  if (type === 'ruleSetup') return ruleSetupHtml(state);
+  if (type === 'tutorial') return tutorialHtml(state);
+  if (type === 'items') return itemsHtml(state);
   return '';
 }

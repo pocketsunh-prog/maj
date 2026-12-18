@@ -1,5 +1,5 @@
 /**
- * 明星三缺一・Q雀麻將館 — 本機四人牌局控制器
+ * 摸魚三缺一・Q雀麻將館 — 本機四人牌局控制器
  * 直接以 shared/engine.mjs 裁決，座位 0 是玩家，座位 1–3 是 Q 版明星。
  * classic：完整吃碰槓胡四人牌局（明星用 AI）。
  * easy：大牌心願簡易模式（createAcademyRound、好運摸牌、明星只陪打）。
@@ -7,6 +7,7 @@
  */
 import {
   createRound,
+  sortTiles,
   getPlayerView,
   getSelfActions,
   discardTile,
@@ -14,10 +15,12 @@ import {
   declareHu,
   declareAnGang,
   declareAddGang,
+  declareRiichi,
   GameError,
 } from '../../../shared/engine.mjs';
 import { chooseSelfAction, chooseClaim, chooseAutoDiscard } from '../../../shared/ai.mjs';
 import { createAcademyRound, getLesson, publicLesson } from '../../../shared/academy.mjs';
+import { initItemState, useItemOnState, applyPassiveItems, chooseGiftDiscard, ITEMS } from './items.js';
 
 export const AI_SEATS = Object.freeze([
   { char: 'dabao', name: '大寶', avatar: 'ai:dabao', title: '開心笑匠' },
@@ -33,13 +36,22 @@ function humanName(profile) {
 /**
  * 建立 local match 的初始狀態。純函式，方便 Node 測試。
  */
-export function createLocalState({ mode = 'classic', lessonId = null, handNo = 1, dealer = 0, scores = [0, 0, 0, 0], rng = Math.random } = {}) {
+export function createLocalState({
+  mode = 'classic',
+  lessonId = null,
+  handNo = 1,
+  dealer = 0,
+  scores = [0, 0, 0, 0],
+  rng = Math.random,
+  ruleSet = 'taiwan',
+  minScore = null,
+} = {}) {
   if (mode === 'easy') {
     const lesson = getLesson(lessonId);
     if (!lesson) throw new GameError('找不到這個大牌心願，請重新選擇。');
     return createAcademyRound({ lessonId, handNo, scores, rng });
   }
-  return createRound({ dealer, handNo, scores, teamMode: false, rng });
+  return createRound({ dealer, handNo, scores, teamMode: false, rng, ruleSet, minScore });
 }
 
 export class LocalMatch {
@@ -54,7 +66,7 @@ export class LocalMatch {
    * @param {Function} [options.onChange]
    * @param {Function} [options.onFinish]
    */
-  constructor({ mode = 'classic', lessonId = null, profile = null, rng = Math.random, schedule = (fn, ms) => setTimeout(fn, ms), cancel = (id) => clearTimeout(id), onChange = () => {}, onFinish = () => {}, aiDelay = 700, easyAiDelay = 480 } = {}) {
+  constructor({ mode = 'classic', lessonId = null, profile = null, rng = Math.random, schedule = (fn, ms) => setTimeout(fn, ms), cancel = (id) => clearTimeout(id), onChange = () => {}, onFinish = () => {}, aiDelay = 700, easyAiDelay = 480, ruleSet = 'taiwan', minScore = null, openingSwap = false, items = true } = {}) {
     this.mode = mode === 'easy' ? 'easy' : 'classic';
     this.lessonId = this.mode === 'easy' ? lessonId : null;
     this.profile = profile || { nickname: '小雀' };
@@ -65,6 +77,10 @@ export class LocalMatch {
     this.onFinish = onFinish;
     this.aiDelay = aiDelay;
     this.easyAiDelay = easyAiDelay;
+    this.ruleSet = ruleSet === 'japan' ? 'japan' : 'taiwan';
+    this.minScore = minScore;
+    this.openingSwap = !!openingSwap;
+    this.itemsEnabled = items !== false && this.mode === 'classic';
     this.state = null;
     this.timers = new Set();
     this.generation = 0;
@@ -116,9 +132,15 @@ export class LocalMatch {
     this._clearTimers();
     if (this.mode === 'easy') {
       if (lessonId) this.lessonId = lessonId;
-      this.state = createLocalState({ mode: 'easy', lessonId: this.lessonId, handNo, dealer: 0, scores: resetScores ? [0, 0, 0, 0] : scores, rng: this.rng });
+      this.state = createLocalState({ mode: 'easy', lessonId: this.lessonId, handNo, dealer: 0, scores: resetScores ? [0, 0, 0, 0] : scores, rng: this.rng, minScore: this.minScore });
     } else {
-      this.state = createLocalState({ mode: 'classic', handNo, dealer, scores: resetScores ? [0, 0, 0, 0] : scores, rng: this.rng });
+      this.state = createLocalState({ mode: 'classic', handNo, dealer, scores: resetScores ? [0, 0, 0, 0] : scores, rng: this.rng, ruleSet: this.ruleSet, minScore: this.minScore });
+    }
+    if (this.itemsEnabled) initItemState(this.state);
+    if (this.openingSwap && this.state.phase === 'discard') {
+      // 開局換牌：玩家可以自選最多 3 張唔想要嘅牌，同牌牆隨機對換。
+      this.state.phase = 'swap';
+      this.state.swap = { max: 3, done: false };
     }
     this.finishedKey = null;
     this.roundSeq++;
@@ -180,6 +202,18 @@ export class LocalMatch {
       view.selfActions.angang = [];
       view.selfActions.addGang = [];
     }
+    view.items = {
+      enabled: this.itemsEnabled,
+      used: this.itemsEnabled ? [...(st.itemsUsed || [])] : [],
+      all: ITEMS.map((it) => it.id),
+      scoreBonus: st.itemScoreBonus?.[0] || 0,
+      rewardMultiplier: st.itemRewardMultiplier?.[0] || 1,
+      shield: !!st.itemShield?.[0],
+      drawWish: st.itemDrawWish?.seat === 0 ? { ...st.itemDrawWish } : null,
+      skipDraw: Array.isArray(st.itemSkipDraw) ? [...st.itemSkipDraw] : [0, 0, 0, 0],
+      gift: st.itemGift ? { ...st.itemGift } : null,
+      silence: st.itemNoClaimSeat === 0,
+    };
     const lesson = this.mode === 'easy' ? getLesson(this.lessonId) : null;
     const meta = {
       code: null,
@@ -193,12 +227,18 @@ export class LocalMatch {
       isHost: true,
       serverNow: Date.now(),
       academy: lesson ? { mode: 'easy', lessonId: lesson.id, lesson: publicLesson(lesson) } : null,
+      ruleSet: this.mode === 'easy' ? 'taiwan' : this.ruleSet,
+      minScore: Number(view.minScore) || 0,
+      unit: this.mode !== 'easy' && this.ruleSet === 'japan' ? '番' : '台',
+      openingSwap: this.openingSwap,
+      rewardMultiplier: st.itemRewardMultiplier?.[0] || 1,
     };
     return { view, meta, room: this._roomView(), thinkingSeat: this.aiThinkingSeat };
   }
 
   _emit() {
     if (!this.onChange || !this.state) return;
+    if (this.itemsEnabled) applyPassiveItems(this.state, 0);
     try {
       this.onChange(this.snapshot);
     } catch (err) {
@@ -222,6 +262,10 @@ export class LocalMatch {
   _progress() {
     const st = this.state;
     if (!st) return;
+    if (st.phase === 'swap') {
+      this.aiThinkingSeat = null;
+      return;
+    }
     if (st.phase === 'over') {
       this.aiThinkingSeat = null;
       this._emit();
@@ -292,6 +336,7 @@ export class LocalMatch {
     if (type === 'hu') declareHu(st, seat);
     else if (type === 'angang') declareAnGang(st, seat, Number(action.tileType));
     else if (type === 'addgang') declareAddGang(st, seat, Number(action.tileType));
+    else if (type === 'riichi') declareRiichi(st, seat);
     else if (type === 'discard') discardTile(st, seat, Number(action.tileId));
     else throw new GameError('無法識別的動作。');
   }
@@ -306,7 +351,11 @@ export class LocalMatch {
         const tileId = chooseAutoDiscard(st, seat, { rng: this.rng });
         discardTile(st, seat, tileId);
       } else {
-        const action = chooseSelfAction(st, seat, { rng: this.rng });
+        // 點菜書：被點菜嘅對手摸完牌會乖乖打出指定牌。
+        const giftTile = chooseGiftDiscard(st, seat);
+        const action = giftTile != null
+          ? { type: 'discard', tileId: giftTile }
+          : chooseSelfAction(st, seat, { rng: this.rng });
         this._applySelfAction(seat, action);
       }
     } catch (err) {
@@ -338,6 +387,72 @@ export class LocalMatch {
   }
 
   /**
+   * 開局換牌：最多自選 3 張手牌，與牌牆上的牌隨機對換（每張可重複選？不可）。
+   * 傳入空陣列代表「唔換，直接開波」。
+   */
+  swapOpening(tileIds = []) {
+    const st = this.state;
+    if (!st || st.phase !== 'swap') return { ok: false, error: '現在不是開局換牌時間。' };
+    try {
+      const ids = [...new Set((Array.isArray(tileIds) ? tileIds : []).map(Number))];
+      if (ids.length > 3) return { ok: false, error: '最多只可以換 3 張牌。' };
+      for (const id of ids) {
+        if (!st.hands[0].includes(id)) return { ok: false, error: '揀選嘅牌唔喺你手牌入面。' };
+      }
+      if (st.wall.length < ids.length) return { ok: false, error: '牌牆唔夠牌換。' };
+      const usedWall = new Set();
+      let swapped = 0;
+      for (const id of ids) {
+        let idx = Math.floor(this.rng() * st.wall.length);
+        let guard = 0;
+        while (usedWall.has(idx) && guard < 120) {
+          idx = Math.floor(this.rng() * st.wall.length);
+          guard++;
+        }
+        if (usedWall.has(idx)) {
+          // 即使測試提供的 rng 是常數，也保證揀到未用過的牌牆位置。
+          for (let k = 0; k < st.wall.length; k++) {
+            const cand = (idx + k) % st.wall.length;
+            if (!usedWall.has(cand)) { idx = cand; break; }
+          }
+        }
+        usedWall.add(idx);
+        const hi = st.hands[0].indexOf(id);
+        if (hi < 0) continue;
+        const wallId = st.wall[idx];
+        st.hands[0][hi] = wallId;
+        st.wall[idx] = id;
+        swapped++;
+        if (st.drawnTileId === id) st.drawnTileId = wallId;
+      }
+      st.hands[0] = sortTiles(st.hands[0]);
+      st.phase = 'discard';
+      if (st.swap) st.swap.done = true;
+      st.eventSeq = (st.eventSeq || 0) + 1;
+      st.event = { type: 'swap', seat: 0, count: swapped, seq: st.eventSeq };
+      this._emit();
+      this._progress();
+      return { ok: true, swapped };
+    } catch (err) {
+      return { ok: false, error: err?.message || '換牌失敗。' };
+    }
+  }
+
+  /**
+   * 使用道具書（只限單機經典）；失敗不會扣道具次數。
+   * @returns {{ok:boolean,message?:string,data?:object}}
+   */
+  useItem(itemId, params = {}) {
+    if (!this.itemsEnabled) return { ok: false, message: '道具書只限單機經典牌局使用。' };
+    const res = useItemOnState(this.state, 0, itemId, params, { rng: this.rng });
+    if (res.ok) {
+      this._emit();
+      this._progress();
+    }
+    return res;
+  }
+
+  /**
    * 玩家送出動作（與網頁版 game:action 結構相同）。
    * @param {{action:string,tileId?:number,tileType?:number,chowStart?:number}} action
    * @returns {{ok:boolean,error?:string}}
@@ -347,6 +462,13 @@ export class LocalMatch {
     if (!st) return { ok: false, error: '目前沒有進行中的牌局。' };
     if (st.phase === 'over') return { ok: false, error: '這一局已經結束了。' };
     try {
+      if (st.phase === 'swap') {
+        const type = action?.action || action?.type;
+        if (type === 'swap' || type === 'openingSwap' || type === 'confirm-opening') {
+          return this.swapOpening(Array.isArray(action.tileIds) ? action.tileIds : []);
+        }
+        return { ok: false, error: '請先揀選唔想要嘅牌換走，或者按「唔換，直接開波」。' };
+      }
       if (st.phase === 'claiming') {
         if (this.mode === 'easy') return { ok: false, error: '大牌心願模式不需要搶牌，專心做好你的大牌吧。' };
         const opts = st.pendingClaim?.options?.[0];
@@ -371,7 +493,7 @@ export class LocalMatch {
       }
       if (st.phase !== 'discard' || st.turn !== 0) return { ok: false, error: '現在不是你的回合。' };
       const type = action?.action || action?.type;
-      if (this.mode === 'easy' && (type === 'angang' || type === 'addgang')) {
+      if (this.mode === 'easy' && (type === 'angang' || type === 'addgang' || type === 'riichi')) {
         return { ok: false, error: '大牌心願模式不設槓牌，專心把目標牌湊齊吧。' };
       }
       if (type === 'discard') {
@@ -384,6 +506,8 @@ export class LocalMatch {
         declareAnGang(st, 0, Number(action.tileType));
       } else if (type === 'addgang') {
         declareAddGang(st, 0, Number(action.tileType));
+      } else if (type === 'riichi') {
+        declareRiichi(st, 0);
       } else if (type === 'pass' || type === 'peng' || type === 'chow' || type === 'gang') {
         return { ok: false, error: '現在不是可以宣告別人打牌的時機。' };
       } else {

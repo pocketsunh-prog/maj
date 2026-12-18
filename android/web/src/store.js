@@ -49,6 +49,10 @@ export function normalizeSave(raw) {
     voiceVolume: cleanNumber(s.voiceVolume ?? 92, 92, 0, 100) / 100,
     trackId: s.trackId === 'moon' ? 'moon' : 'shanghai',
     serverUrl: typeof s.serverUrl === 'string' ? s.serverUrl.slice(0, 200) : '',
+    voiceLang: s.voiceLang === 'mandarin' ? 'mandarin' : 'cantonese',
+    preferredRule: s.preferredRule === 'japan' ? 'japan' : 'taiwan',
+    minTai: cleanNumber(s.minTai, 0, 0, 13),
+    minHan: cleanNumber(s.minHan, 1, 1, 13),
   };
   base.history = Array.isArray(raw.history)
     ? raw.history

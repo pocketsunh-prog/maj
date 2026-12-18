@@ -1634,7 +1634,7 @@ async function handleAction(action, el) {
     }
     case 'copy-invite': {
       const code = app.room?.code;
-      if (code) copyText(`快來《明星三缺一》和我組隊打牌！牌房代號：${code}，加入網址：${location.origin}`, '邀請文字已複製，貼給隊友就能一起開桌！');
+      if (code) copyText(`快來《摸魚三缺一》和我組隊打牌！牌房代號：${code}，加入網址：${location.origin}`, '邀請文字已複製，貼給隊友就能一起開桌！');
       return;
     }
     case 'open-rules':
@@ -1855,8 +1855,8 @@ async function boot() {
     await Promise.race([
       Promise.all([
         document.fonts.ready,
-        document.fonts.load('900 48px "Noto Serif TC"', '明星三缺一'),
-        document.fonts.load('600 20px "Noto Sans TC"', '明星三缺一'),
+        document.fonts.load('900 48px "Noto Serif TC"', '摸魚三缺一'),
+        document.fonts.load('600 20px "Noto Sans TC"', '摸魚三缺一'),
       ]),
       new Promise((resolve) => setTimeout(resolve, 2200)),
     ]);

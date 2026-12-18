@@ -1,5 +1,5 @@
 /**
- * 明星三缺一・Q雀麻將館 — 本機獎勵計算
+ * 摸魚三缺一・Q雀麻將館 — 本機獎勵計算
  * 雀幣是純娛樂的模擬金錢，不能兌換現金或任何商品。
  * 獎金完全依本局和牌台數與牌型計算；輸了或流局不會扣雀幣。
  */
@@ -26,6 +26,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   voiceVolume: 0.92,
   trackId: 'shanghai',
   serverUrl: '',
+  voiceLang: 'cantonese',
+  preferredRule: 'taiwan',
+  minTai: 0,
+  minHan: 1,
 });
 
 export const REWARD_BONUSES = Object.freeze([
@@ -37,6 +41,8 @@ export const REWARD_BONUSES = Object.freeze([
   { key: '清一色', bonus: 100, label: '清一色' },
   { key: '混一色', bonus: 50, label: '混一色' },
   { key: '碰碰胡', bonus: 40, label: '碰碰胡' },
+  { key: '對對和', bonus: 40, label: '對對和' },
+  { key: '國士無雙', bonus: 600, label: '國士無雙' },
 ]);
 
 const TAI_MULTIPLIER = 10;
@@ -46,7 +52,7 @@ const SELF_DRAW_RATIO = 0.5;
  * 依和牌結果計算玩家可獲得的模擬雀幣。
  * @param {object} result 引擎 result（type,winner,winType,tai,breakdown,deltas）
  * @param {number} seat 玩家座位（本地 0；線上為 meta.youSeat）
- * @param {object} opts 可選：taiMultiplier
+ * @param {object} opts 可選：taiMultiplier、rewardMultiplier（招財書 ×2）
  * @returns {{won:boolean,tai:number,base:number,selfDraw:number,bonuses:{name:string,amount:number}[],bonusTotal:number,total:number,formula:string}}
  */
 export function calculateReward(result, seat = 0, opts = {}) {
@@ -66,6 +72,8 @@ export function calculateReward(result, seat = 0, opts = {}) {
 
   const tai = Math.max(0, Number(result.tai) || 0);
   const multiplier = empty.multiplier;
+  const rewardMultiplier = Math.max(1, Math.floor(Number(opts.rewardMultiplier) || 1));
+  const unit = result.ruleSet === 'japan' ? '番' : '台';
   const base = tai * multiplier;
   const selfDraw = result.winType === 'zimo' ? Math.round(base * SELF_DRAW_RATIO) : 0;
   const names = (result.breakdown || []).map((b) => String(b?.name || ''));
@@ -76,10 +84,12 @@ export function calculateReward(result, seat = 0, opts = {}) {
     }
   }
   const bonusTotal = bonuses.reduce((sum, b) => sum + b.amount, 0);
-  const total = base + selfDraw + bonusTotal;
-  const parts = [`台數 ${tai} × ${multiplier}`];
+  const rawTotal = base + selfDraw + bonusTotal;
+  const total = Math.round(rawTotal * rewardMultiplier);
+  const parts = [`${unit}數 ${tai} × ${multiplier}`];
   if (selfDraw > 0) parts.push(`自摸紅利 +${selfDraw}`);
   if (bonuses.length) parts.push(...bonuses.map((b) => `${b.name} +${b.amount}`));
+  if (rewardMultiplier > 1) parts.push(`招財書 ×${rewardMultiplier}`);
   return {
     won: true,
     tai,
@@ -90,6 +100,8 @@ export function calculateReward(result, seat = 0, opts = {}) {
     total,
     formula: parts.join(' + '),
     multiplier,
+    rewardMultiplier,
+    unit,
     winType: result.winType || null,
   };
 }
@@ -98,10 +110,10 @@ export function calculateReward(result, seat = 0, opts = {}) {
  * 把一局結算寫入本機檔案（純函式，回傳新物件，不修改原物件）。
  * 每一局（含輸或流局）只能呼叫一次；呼叫端以 handNo 防止重複結算。
  */
-export function applyResultToProfile(profile, result, seat = 0) {
+export function applyResultToProfile(profile, result, seat = 0, opts = {}) {
   const p = { ...DEFAULT_PROFILE, ...(profile || {}) };
-  if (!result) return { profile: { ...p }, reward: calculateReward(null, seat) };
-  const reward = calculateReward(result, seat);
+  if (!result) return { profile: { ...p }, reward: calculateReward(null, seat, opts) };
+  const reward = calculateReward(result, seat, opts);
   const next = { ...p };
   next.games = (Number(p.games) || 0) + 1;
   if (reward.won) {

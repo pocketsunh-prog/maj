@@ -1,5 +1,5 @@
 /**
- * 明星三缺一・Q雀麻將館 — Android Q版主程式
+ * 摸魚三缺一・Q雀麻將館 — Android Q版主程式
  * 2D 麻將 × Q版明星公仔 × 原創 BGM／搞笑語音 × 本機存檔 × 四人房連線
  */
 import './styles.css';
@@ -13,6 +13,7 @@ import { OnlineClient } from './onlineClient.js';
 import { VoiceBox } from './voice.js';
 import { loadSave, writeSave, vibrate, finishApp } from './store.js';
 import { applyResultToProfile, normalizeServerUrl, rankInfo } from './rewards.js';
+import { getItem } from './items.js';
 import * as UI from './templates.js';
 
 const state = {
@@ -29,6 +30,7 @@ const state = {
   onlineYou: null,
   roomError: '',
   selectedTileId: null,
+  swapSelectedIds: [],
   actionLock: false,
   resultHidden: false,
   lastReward: null,
@@ -81,6 +83,7 @@ const voiceBox = new VoiceBox({
 });
 voiceBox.setEnabled(!!state.save.settings.voiceOn);
 voiceBox.setVolume(state.save.settings.voiceVolume);
+voiceBox.setLanguage(state.save.settings.voiceLang || 'cantonese');
 
 function sfx(name) {
   try { bgm.playSfx(name); } catch { /* ignore */ }
@@ -107,6 +110,7 @@ function syncAudioFromSettings() {
   bgm.trackId = s.trackId === 'moon' ? 'moon' : 'shanghai';
   voiceBox.setEnabled(!!s.voiceOn);
   voiceBox.setVolume(s.voiceVolume);
+  voiceBox.setLanguage(s.voiceLang || 'cantonese');
 }
 
 async function setMusicOn(on) {
@@ -147,6 +151,16 @@ async function setTrack(id) {
   writeSave(state.save);
   try { await bgm.setTrack(track); } catch { /* ignore */ }
   if (ducked) applyDuck();
+}
+
+function setVoiceLanguage(lang) {
+  const v = lang === 'mandarin' ? 'mandarin' : 'cantonese';
+  state.save.settings.voiceLang = v;
+  writeSave(state.save);
+  voiceBox.setLanguage(v);
+  state.speech = null;
+  renderSpeech();
+  return v;
 }
 
 // ------------------------------------------------------------------
@@ -282,7 +296,7 @@ function welcomeForEntering(snapshot) {
   }
 }
 
-function startLocalGame(mode, lessonId = null) {
+function startLocalGame(mode, lessonId = null, options = {}) {
   if (state.online) {
     try { state.online.disconnect(); } catch { /* ignore */ }
     state.online = null;
@@ -295,11 +309,16 @@ function startLocalGame(mode, lessonId = null) {
     const lesson = getLesson(lessonId);
     if (!lesson) { toast('找不到這個大牌心願，請再選一次。', 'error'); return; }
   }
+  const ruleSet = mode === 'easy' ? 'taiwan' : (options.ruleSet === 'japan' ? 'japan' : 'taiwan');
+  const minScore = mode === 'easy'
+    ? 0
+    : Math.max(0, Math.floor(Number(options.minScore ?? (ruleSet === 'japan' ? state.save.settings.minHan : state.save.settings.minTai)) || 0));
   clearModalDom();
   state.screen = 'game';
   state.source = 'local';
   state.current = null;
   state.selectedTileId = null;
+  state.swapSelectedIds = [];
   state.actionLock = false;
   state.resultHidden = false;
   state.lastReward = null;
@@ -313,6 +332,10 @@ function startLocalGame(mode, lessonId = null) {
     mode,
     lessonId,
     profile: state.save.profile,
+    ruleSet,
+    minScore,
+    openingSwap: options.openingSwap !== false,
+    items: mode === 'classic',
     ...(QA_FAST ? { aiDelay: 70, easyAiDelay: 35 } : {}),
     onChange: (snapshot) => handleGameSnapshot(snapshot, { from: 'local' }),
     onFinish: ({ result, snapshot }) => maybeSettle(result, snapshot),
@@ -557,6 +580,7 @@ function handleGameSnapshot(snapshot, opts = {}) {
   state.clockOffset = (snapshot.meta.serverNow ?? Date.now()) - Date.now();
   if (handChanged) {
     state.selectedTileId = null;
+    state.swapSelectedIds = [];
     state.resultHidden = false;
     state.lastReward = null;
     state.lastRewardKey = '';
@@ -639,6 +663,27 @@ function handleUiEvent(ev, snapshot, ctx) {
       if (c) say(c, 'draw', { chance: 0.8 });
       break;
     }
+    case 'riichi': {
+      const name = snapshot.room?.seats?.[ev.seat]?.name || '雀友';
+      sfx('select');
+      toast(`${name} 宣告立直！+1 番`, ev.seat === youSeat ? 'success' : 'info', 1900);
+      break;
+    }
+    case 'swap':
+      sfx('select');
+      break;
+    case 'skip': {
+      const name = snapshot.room?.seats?.[ev.seat]?.name || '雀友';
+      sfx('turn');
+      toast(`❄ 定身書：${name} 被跳過一次摸牌`, 'info', 1900);
+      break;
+    }
+    case 'item':
+      sfx('select');
+      break;
+    case 'wish':
+      sfx('draw');
+      break;
     default:
       break;
   }
@@ -651,16 +696,18 @@ function maybeSettle(result, snapshot) {
   const key = `${meta.roomId}:${view.handNo}:${meta.youSeat}`;
   if (state.lastRewardKey === key) return;
   state.lastRewardKey = key;
-  const { profile, reward } = applyResultToProfile(state.save.profile, result, meta.youSeat);
+  const { profile, reward } = applyResultToProfile(state.save.profile, result, meta.youSeat, {
+    rewardMultiplier: Number(meta.rewardMultiplier) || 1,
+  });
   state.save.profile = profile;
   state.lastReward = reward;
   let title;
   if (result.type === 'draw') title = '流局';
   else if (result.winner === meta.youSeat) {
-    title = `${meta.modeKind === 'easy' && meta.academy ? meta.academy.lesson.name + '・' : ''}你食糊了！`;
+    title = `${meta.modeKind === 'easy' && meta.academy ? meta.academy.lesson.name + '・' : ''}${meta.ruleSet === 'japan' ? '你自摸和牌！' : '你食糊了！'}`;
   } else {
     const w = snapshot.room?.seats?.[result.winner];
-    title = `${w?.name || '明星'} 胡牌`;
+    title = `${w?.name || '明星'} ${meta.ruleSet === 'japan' ? '和牌' : '胡牌'}`;
   }
   state.save.history = [
     {
@@ -712,6 +759,20 @@ function tapTile(tileId) {
   const { view, meta } = state.current;
   const youSeat = meta.youSeat;
   if (state.actionLock && state.source === 'online') return;
+  if (view.phase === 'swap') {
+    if (!view.hand.includes(tileId)) return;
+    if (!Array.isArray(state.swapSelectedIds)) state.swapSelectedIds = [];
+    const idx = state.swapSelectedIds.indexOf(tileId);
+    if (idx >= 0) state.swapSelectedIds.splice(idx, 1);
+    else {
+      if (state.swapSelectedIds.length >= 3) { toast('最多只可以換 3 張牌，取消一張先再加。', 'info', 1700); return; }
+      state.swapSelectedIds.push(tileId);
+    }
+    sfx('select');
+    vibrate(8);
+    render();
+    return;
+  }
   if (view.phase === 'claiming') {
     if (view.claimOptions) toast('先選擇吃、碰、槓、胡，或者按「過」。', 'info', 1700);
     return;
@@ -760,7 +821,7 @@ function doHint() {
       toast(`教練提示：打出「${TILE_NAMES[type]}」最啱！`, 'info', 2200);
       return;
     }
-    const id = chooseDiscard(view.hand, view.melds[youSeat]?.length || 0);
+    const id = chooseDiscard(view.hand, view.melds[youSeat]?.length || 0, Math.random, (meta.ruleSet || view.ruleSet) === 'japan' ? 4 : 5);
     if (id == null) return;
     state.selectedTileId = id;
     sfx('select');
@@ -795,11 +856,21 @@ function submitSelfAction(kind, tileType) {
   if (view.phase !== 'discard' || view.turn !== meta.youSeat) return;
   const sa = view.selfActions || {};
   if (kind === 'hu' && !sa.canHu) return;
+  if (kind === 'riichi' && !sa.riichi) return;
   if (kind === 'angang' && !(sa.angang || []).includes(Number(tileType))) return;
   if (kind === 'addgang' && !(sa.addGang || []).includes(Number(tileType))) return;
   const payload = { action: kind };
   if (kind === 'angang' || kind === 'addgang') payload.tileType = Number(tileType);
   issueGameAction(payload);
+}
+
+function confirmOpeningSwap(skip = false) {
+  if (!state.current || state.current.view.phase !== 'swap' || !state.local) return;
+  const ids = skip ? [] : [...(state.swapSelectedIds || [])];
+  const res = state.local.humanAction({ action: 'swap', tileIds: ids });
+  if (!res.ok) { sfx('error'); toast(res.error || '換牌失敗，再試一次。', 'error', 1900); return; }
+  state.swapSelectedIds = [];
+  sfx('select');
 }
 
 function nextHand() {
@@ -878,6 +949,63 @@ async function copyText(text) {
 }
 
 // ------------------------------------------------------------------
+// 規則設定、教學與道具書
+// ------------------------------------------------------------------
+function openRuleSetup(rule = null) {
+  const s = state.save.settings;
+  const r = rule === 'japan' || rule === 'taiwan' ? rule : (s.preferredRule === 'japan' ? 'japan' : 'taiwan');
+  const minScore = r === 'japan' ? Math.max(1, Number(s.minHan) || 1) : Math.max(0, Number(s.minTai) || 0);
+  openModal({ type: 'ruleSetup', ruleSet: r, minScore });
+}
+
+function openTutorial(tab = 'taiwan') {
+  openModal({ type: 'tutorial', tab: tab === 'japan' ? 'japan' : 'taiwan' });
+}
+
+function startConfiguredClassic() {
+  const m = state.modal;
+  if (!m || m.type !== 'ruleSetup') return;
+  const rule = m.ruleSet === 'japan' ? 'japan' : 'taiwan';
+  let min = Math.max(0, Math.floor(Number(m.minScore) || 0));
+  if (rule === 'japan') min = Math.max(1, min);
+  const s = state.save.settings;
+  s.preferredRule = rule;
+  if (rule === 'japan') s.minHan = min; else s.minTai = min;
+  writeSave(state.save);
+  sfx('join');
+  startLocalGame('classic', null, { ruleSet: rule, minScore: min, openingSwap: true });
+}
+
+function openItemBook() {
+  if (state.source !== 'local' || !state.current?.view?.items?.enabled) {
+    toast('道具書只限單人經典牌局使用。', 'info', 1800);
+    return;
+  }
+  openModal({ type: 'items', pending: null, peek: null });
+}
+
+function useLocalItem(itemId, params = {}) {
+  if (state.source !== 'local' || !state.local) return false;
+  const res = state.local.useItem(itemId, params);
+  if (!res.ok) {
+    sfx('error');
+    toast(res.message || '呢本道具書而家用唔到。', 'error', 2200);
+    return false;
+  }
+  sfx('select');
+  vibrate(15);
+  toast(res.message || '道具書生效！', 'success', 2300);
+  if (res.data && Array.isArray(res.data.peek)) {
+    state.modal = { type: 'items', pending: null, peek: res.data.peek };
+  } else if (state.modal?.type === 'items') {
+    state.modal = { type: 'items', pending: null, peek: null };
+  }
+  // useItem 觸發的 snapshot render 已完成，這時只需刷新道具書。
+  if (state.modal) renderModal();
+  return true;
+}
+
+// ------------------------------------------------------------------
 // 事件分派
 // ------------------------------------------------------------------
 async function handleAct(act, el, event) {
@@ -904,7 +1032,49 @@ async function handleAct(act, el, event) {
     case 'open-help': openHelp(); sfx('click'); return;
     case 'close-modal': closeModal(); sfx('click'); return;
     case 'open-lessons': openModal({ type: 'lessons' }); sfx('click'); return;
-    case 'start-classic': startLocalGame('classic'); sfx('join'); return;
+    case 'start-classic': openRuleSetup(); sfx('click'); return;
+    case 'rule-pick': {
+      if (state.modal?.type !== 'ruleSetup') return;
+      const rule = el.dataset.rule === 'japan' ? 'japan' : 'taiwan';
+      state.modal.ruleSet = rule;
+      if (rule === 'japan' && (Number(state.modal.minScore) || 0) < 1) state.modal.minScore = 1;
+      if (rule === 'taiwan' && Number(state.modal.minScore) > 12) state.modal.minScore = 0;
+      sfx('click');
+      renderModal();
+      return;
+    }
+    case 'start-configured-classic': startConfiguredClassic(); return;
+    case 'open-tutorial': openTutorial(el.dataset.tab); sfx('click'); return;
+    case 'tutorial-tab': if (state.modal?.type === 'tutorial') { state.modal.tab = el.dataset.tab === 'japan' ? 'japan' : 'taiwan'; sfx('click'); renderModal(); } return;
+    case 'tutorial-start': {
+      const rule = el.dataset.rule === 'japan' ? 'japan' : 'taiwan';
+      openRuleSetup(rule);
+      sfx('click');
+      return;
+    }
+    case 'open-items': openItemBook(); sfx('click'); return;
+    case 'item-pick': {
+      if (state.modal?.type !== 'items') return;
+      const it = getItem(el.dataset.item);
+      if (!it) return;
+      if (state.current?.view?.items?.used?.includes(it.id)) return;
+      if (it.target === 'none') { useLocalItem(it.id, {}); return; }
+      state.modal = { type: 'items', pending: it.id, peek: null };
+      sfx('click');
+      renderModal();
+      return;
+    }
+    case 'item-apply': {
+      if (state.modal?.type !== 'items' || !state.modal.pending) return;
+      const itemId = el.dataset.item || state.modal.pending;
+      const arg = Number(el.dataset.arg);
+      const params = itemId === 'exchange' ? { tileId: arg } : (itemId === 'freeze' ? { seat: arg } : { type: arg });
+      useLocalItem(itemId, params);
+      return;
+    }
+    case 'items-home':
+      if (state.modal?.type === 'items') { state.modal = { type: 'items', pending: null, peek: null }; sfx('click'); renderModal(); }
+      return;
     case 'start-lesson': {
       const lessonId = el.dataset.lesson;
       sfx('click');
@@ -926,12 +1096,21 @@ async function handleAct(act, el, event) {
       toast(state.save.settings.trackId === 'moon' ? '背景音樂：《月下玉盤》' : '背景音樂：《夜上海・雀躍》', 'info', 1600);
       return;
     }
+    case 'set-voice-lang': {
+      const v = setVoiceLanguage(el.dataset.lang);
+      sfx('click');
+      if (state.modal?.type === 'settings') renderModal();
+      toast(v === 'mandarin' ? '已切換國語配音。' : '已切換廣東話配音（預設）。', 'info', 1600);
+      return;
+    }
     case 'open-game-menu': openModal({ type: 'menu' }); sfx('click'); return;
     case 'open-target': openTarget(); sfx('click'); return;
     case 'restart-lesson': restartLesson(); sfx('click'); return;
     case 'leave-table': openModal({ type: 'leave' }); sfx('click'); return;
     case 'confirm-leave': leaveTableConfirmed(); sfx('click'); return;
     case 'tap-tile': tapTile(Number(el.dataset.tile)); return;
+    case 'confirm-swap': confirmOpeningSwap(false); return;
+    case 'skip-swap': confirmOpeningSwap(true); return;
     case 'discard-selected': discardSelected(); return;
     case 'claim': submitClaim(el.dataset.claim, el.dataset.chowStart); return;
     case 'self-action': submitSelfAction(el.dataset.kind, el.dataset.type); return;
@@ -1014,6 +1193,10 @@ function onDocumentInput(e) {
 function onDocumentChange(e) {
   const t = e.target;
   if (!t) return;
+  if (t.id === 'rule-min' && state.modal?.type === 'ruleSetup') {
+    state.modal.minScore = Math.max(0, Math.floor(Number(t.value) || 0));
+    return;
+  }
   if (t.dataset?.toggle) {
     const key = t.dataset.toggle;
     const on = !!t.checked;
@@ -1091,7 +1274,7 @@ async function boot() {
   // 首次手勢解鎖 Web Audio（AudioEngine 本身也會監聽 pointerdown；這裡保證 BGM 依本機設定啟動）。
   document.addEventListener('pointerdown', () => { unlockAudio(); }, { capture: true, passive: true });
   await Promise.race([
-    Promise.all([document.fonts.ready, document.fonts.load('900 40px "Noto Serif TC"', '明星三缺一'), document.fonts.load('500 16px "Noto Sans TC"', '明星三缺一')]).catch(() => {}),
+    Promise.all([document.fonts.ready, document.fonts.load('900 40px "Noto Serif TC"', '摸魚三缺一'), document.fonts.load('500 16px "Noto Sans TC"', '摸魚三缺一')]).catch(() => {}),
     new Promise((resolve) => setTimeout(resolve, 2200)),
   ]);
   try { buildFaceStyles(); } catch (err) { console.warn('face styles failed', err); }

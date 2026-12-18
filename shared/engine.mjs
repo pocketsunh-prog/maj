@@ -1,9 +1,13 @@
+import { isJapanWinningHand, isJapanTenpai, scoreJapanHand } from './japan.mjs';
+
 /**
- * 明星三缺一 · 16 張麻雀規則引擎
+ * 摸魚三缺一 · Q雀麻將館 規則引擎
  * ------------------------------------------------------------
  * 本引擎採用台灣 16 張牌的基本架構：每人 16 張、莊家 17 張，
  * 五副面子（刻子或順子）加一對眼睛；另有特殊和牌「十三幺」。
  * 吃只限上家，碰槓不限；支援 2v2 組隊與大牌學堂的好運摸牌。
+ * 另以 ruleSet:'japan' 支援日本 13 張（四面子一對＋役／番／立直），
+ * 兩種規則都可設定「最低胡牌分數」（minScore：台／番）。
  * 所有函式都是同步、可序列化的；伺服器與測試共用同一份規則。
  */
 
@@ -155,7 +159,8 @@ export function isThirteenOrphans(hand, meldCount = 0) {
  * 判斷是否和牌：五副面子（刻子或順子）加一對眼睛，或特殊和牌「十三幺」。
  * 採台灣 16 張麻雀規則，順子只能由同一花色連續三張組成。
  */
-export function isWinningHand(hand, meldCount = 0) {
+export function isWinningHand(hand, meldCount = 0, ruleSet = 'taiwan') {
+  if (ruleSet === 'japan') return isJapanWinningHand(hand, meldCount);
   if (isThirteenOrphans(hand, meldCount)) return true;
   const setsNeeded = 5 - meldCount;
   if (setsNeeded < 0 || hand.length !== setsNeeded * 3 + 2) return false;
@@ -204,8 +209,8 @@ function collectSetPlans(counts, start, setsLeft, acc, out) {
  * 且字牌刻子較多的一種，讓碰碰胡、三元牌與風刻能正確計台）。
  * 回傳 { pair, sets:[{kind, tile}], triplets, tripletsOnly, meldCount, alternatives }
  */
-export function decomposeWinningHand(hand, meldCount = 0) {
-  const setsNeeded = 5 - meldCount;
+export function decomposeWinningHand(hand, meldCount = 0, ruleSet = 'taiwan') {
+  const setsNeeded = (ruleSet === 'japan' ? 4 : 5) - meldCount;
   if (setsNeeded < 0 || hand.length !== setsNeeded * 3 + 2) return null;
   const counts = countTypes(hand);
   const plans = [];
@@ -269,11 +274,16 @@ export function createRound({
   teamMode = false,
   rng = Math.random,
   roundWind = 0,
+  ruleSet = 'taiwan',
+  minScore = null,
 } = {}) {
   const d = ((dealer % 4) + 4) % 4;
+  const rule = ruleSet === 'japan' ? 'japan' : 'taiwan';
+  const threshold = minScore == null ? (rule === 'japan' ? 1 : 0) : Math.max(0, Math.floor(Number(minScore) || 0));
   const wall = createWall(rng);
   const hands = [[], [], [], []];
-  for (let round = 0; round < 16; round++) {
+  const dealCount = rule === 'japan' ? 13 : 16;
+  for (let round = 0; round < dealCount; round++) {
     for (let s = 0; s < 4; s++) hands[s].push(wall.shift());
   }
   hands.forEach((h) => sortTiles(h));
@@ -282,6 +292,9 @@ export function createRound({
     dealer: d,
     roundWind,
     teamMode: !!teamMode,
+    ruleSet: rule,
+    minScore: threshold,
+    riichi: [false, false, false, false],
     wall,
     hands,
     melds: [[], [], [], []],
@@ -308,6 +321,24 @@ export function createRound({
 
 function drawTile(state, seat, { fromTail = false } = {}) {
   if (state.wall.length === 0) return null;
+  if (state.itemDrawWish && state.itemDrawWish.seat === seat) {
+    const wish = state.itemDrawWish;
+    state.itemDrawWish = null;
+    const wishIdx = state.wall.findIndex((id) => getTileType(id) === wish.type);
+    if (wishIdx >= 0) {
+      const [wished] = state.wall.splice(wishIdx, 1);
+      state.hands[seat].push(wished);
+      sortTilesInPlace(state.hands[seat]);
+      state.drawnTileId = wished;
+      state.turn = seat;
+      state.phase = 'discard';
+      state.pendingClaim = null;
+      state.drawnFromKong = false;
+      emitEvent(state, { type: 'wish', seat, tileType: wish.type, tileId: wished });
+      addLog(state, `${seatWind(seat)}家的召喚書生效：摸到 ${TILE_NAMES[wish.type]}！`, 'info');
+      return wished;
+    }
+  }
   const id = fromTail ? state.wall.pop() : state.wall.shift();
   state.hands[seat].push(id);
   sortTilesInPlace(state.hands[seat]);
@@ -413,11 +444,20 @@ function drawLessonTile(state, seat) {
 }
 
 function drawNext(state, seat) {
-  state.turn = seat;
+  let s = seat;
+  let skipped = 0;
+  while (state.itemSkipDraw && state.itemSkipDraw[s] && skipped < 4) {
+    state.itemSkipDraw[s] = 0;
+    emitEvent(state, { type: 'skip', seat: s });
+    addLog(state, `${seatWind(s)}家被定身書定住，跳過一次摸牌！`, 'info');
+    s = (s + 1) % 4;
+    skipped++;
+  }
+  state.turn = s;
   state.drawnTileId = null;
   state.drawnFromKong = false;
-  if (drawLessonTile(state, seat)) return true;
-  const id = drawTile(state, seat, { fromTail: false });
+  if (drawLessonTile(state, s)) return true;
+  const id = drawTile(state, s, { fromTail: false });
   if (id === null) {
     finishExhaustiveDraw(state);
     return false;
@@ -437,9 +477,69 @@ function replacementDraw(state, seat) {
   return true;
 }
 
-/** 目前玩家可宣告的動作：自摸、暗槓、加槓。 */
+function ruleSetOf(state) {
+  return state?.ruleSet === 'japan' ? 'japan' : 'taiwan';
+}
+
+function thresholdOf(state) {
+  const n = Number(state?.minScore);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+}
+
+function ruleUnit(ruleSet) {
+  return ruleSet === 'japan' ? '番' : '台';
+}
+
+function evaluateZimoWin(state, seat) {
+  const rule = ruleSetOf(state);
+  const hand = state.hands[seat];
+  const meldCount = state.melds[seat].length;
+  if (!isWinningHand(hand, meldCount, rule)) return { score: null, ok: false, reason: '目前的手牌尚未成胡。' };
+  try {
+    const score = scoreHand(state, {
+      winner: seat,
+      winType: 'zimo',
+      winningTile: state.drawnTileId != null ? getTileType(state.drawnTileId) : null,
+    });
+    const threshold = thresholdOf(state);
+    const unit = ruleUnit(rule);
+    if (rule === 'japan' && (!score.breakdown?.length || score.tai <= 0)) {
+      return { score, ok: false, reason: score.reason || '沒有役（日本麻雀需要有役才能胡牌）' };
+    }
+    if (score.tai < threshold) {
+      return { score, ok: false, reason: `未達到最低 ${threshold} ${unit}（目前 ${score.tai} ${unit}）。` };
+    }
+    return { score, ok: true, reason: '' };
+  } catch (err) {
+    return { score: null, ok: false, reason: err?.message || '目前的手牌尚未成胡。' };
+  }
+}
+
+function evaluateRonWin(state, seat, tileId, tileType, fromSeat) {
+  const rule = ruleSetOf(state);
+  if (!isWinningHand([...state.hands[seat], tileId], state.melds[seat].length, rule)) {
+    return { ok: false, score: null };
+  }
+  const temp = { ...state, hands: state.hands.map((h, i) => (i === seat ? [...h, tileId] : h)) };
+  try {
+    const score = scoreHand(temp, { winner: seat, winType: 'discard', from: fromSeat, winningTile: tileType });
+    const threshold = thresholdOf(state);
+    const unit = ruleUnit(rule);
+    if (rule === 'japan' && (!score.breakdown?.length || score.tai <= 0)) {
+      return { ok: false, score, reason: score.reason || '沒有役（日本麻雀需要有役才能胡牌）' };
+    }
+    if (score.tai < threshold) {
+      return { ok: false, score, reason: `未達到最低 ${threshold} ${unit}（目前 ${score.tai} ${unit}）。` };
+    }
+    return { ok: true, score };
+  } catch (err) {
+    return { ok: false, score: null, reason: err?.message };
+  }
+}
+
+/** 目前玩家可宣告的動作：自摸、暗槓、加槓、立直（日本）；並受最低胡牌分數門檻限制。 */
 export function getSelfActions(state, seat) {
-  const empty = { canHu: false, angang: [], addGang: [] };
+  const empty = { canHu: false, angang: [], addGang: [], riichi: false, huReason: '' };
   if (!state || state.phase !== 'discard' || state.turn !== seat) return empty;
   const hand = state.hands[seat];
   const meldCount = state.melds[seat].length;
@@ -452,21 +552,54 @@ export function getSelfActions(state, seat) {
       if (meld.kind === 'peng' && counts[meld.tile] > 0) addGang.push(meld.tile);
     }
   }
+  const winEval = evaluateZimoWin(state, seat);
+  let canRiichi = false;
+  if (
+    state.ruleSet === 'japan' &&
+    state.wall.length > 0 &&
+    !(state.riichi && state.riichi[seat]) &&
+    state.melds[seat].every((m) => m.kind === 'angang')
+  ) {
+    const seen = new Set();
+    for (const id of hand) {
+      const t = getTileType(id);
+      if (seen.has(t)) continue;
+      seen.add(t);
+      const rest = withoutTiles(hand, t, 1);
+      if (isJapanTenpai(rest, meldCount)) { canRiichi = true; break; }
+    }
+  }
   return {
-    canHu: isWinningHand(hand, meldCount),
+    canHu: !!winEval.ok,
     angang,
     addGang,
+    riichi: canRiichi,
+    huReason: winEval.ok ? '' : winEval.reason,
   };
+}
+
+/** 日本麻將：門前清、聽牌時可宣告立直（+1 番，簡化版不強制摸切／不計裏寶牌）。 */
+export function declareRiichi(state, seat) {
+  if (!state || state.ruleSet !== 'japan') throw new GameError('立直只限日本麻將玩法。');
+  if (state.phase !== 'discard' || state.turn !== seat) throw new GameError('現在不能立直。');
+  if (state.riichi && state.riichi[seat]) throw new GameError('你已經立直了。');
+  if (state.melds[seat].some((m) => m.kind !== 'angang')) throw new GameError('立直只限門前清（不可有吃、碰、明槓）。');
+  const actions = getSelfActions(state, seat);
+  if (!actions.riichi) throw new GameError('尚未聽牌，不能立直。');
+  state.riichi[seat] = true;
+  emitEvent(state, { type: 'riichi', seat });
+  addLog(state, `${seatWind(seat)}家宣告立直！`, 'claim');
+  return { outcome: 'riichi', seat };
 }
 
 /**
  * 取得打出一張牌後，其他家可宣告的選項。吃牌只開放給出牌者的下家；
  * 組隊模式下，不能胡隊友打出的牌（仍可碰、槓、吃），避免團隊分數互相抵銷。
  */
-export function computeClaimOptions(hand, melds, tileType, wallCount, canChow = false, allowHu = true) {
+export function computeClaimOptions(hand, melds, tileType, wallCount, canChow = false, allowHu = true, ruleSet = 'taiwan') {
   const counts = countTypes(hand);
   return {
-    hu: allowHu && isWinningHand([...hand, tileType * 4], melds.length),
+    hu: allowHu && isWinningHand([...hand, tileType * 4], melds.length, ruleSet),
     peng: counts[tileType] >= 2,
     gang: counts[tileType] >= 3 && wallCount > 0,
     chow: canChow ? getChowOptions(hand, tileType) : [],
@@ -494,6 +627,15 @@ export function discardTile(state, seat, tileId) {
   emitEvent(state, { type: 'discard', seat, tileType, tileId: tile });
   addLog(state, `${seatWind(seat)}家打出 ${TILE_NAMES[tileType]}。`, 'discard');
 
+  if (state.itemNoClaimSeat === seat) {
+    // 封口書：對手不能吃、碰、槓、胡這張牌；直接輪到下一家。
+    state.itemNoClaimSeat = null;
+    emitEvent(state, { type: 'guard', seat });
+    addLog(state, `${seatWind(seat)}家的封口書生效，對手不能宣告這張牌。`, 'info');
+    drawNext(state, (seat + 1) % 4);
+    return { phase: state.phase };
+  }
+
   const options = {};
   let hasAny = false;
   for (let k = 1; k < 4; k++) {
@@ -505,7 +647,13 @@ export function discardTile(state, seat, tileId) {
       state.wall.length,
       k === 1, // 只有下家可以吃上家的牌
       !state.teamMode || s % 2 !== seat % 2, // 組隊模式不可胡隊友打出的牌
+      state.ruleSet || 'taiwan',
     );
+    if (o.hu) {
+      // 形狀可胡，但仍要通過日本麻雀的「有役」與最低番／台門檻。
+      const qualified = evaluateRonWin(state, s, tile, tileType, seat);
+      if (!qualified.ok) o.hu = false;
+    }
     if (o.hu || o.peng || o.gang || o.chow.length > 0) {
       options[s] = o;
       hasAny = true;
@@ -654,7 +802,7 @@ export function resolveClaims(state, decisions = {}) {
 export function declareHu(state, seat) {
   if (state.phase !== 'discard' || state.turn !== seat) throw new GameError('現在不能自摸。');
   const actions = getSelfActions(state, seat);
-  if (!actions.canHu) throw new GameError('目前的手牌尚未成胡。');
+  if (!actions.canHu) throw new GameError(actions.huReason || '目前的手牌尚未成胡。');
   const winningId = state.drawnTileId ?? state.hands[seat][state.hands[seat].length - 1];
   finishWin(state, {
     winner: seat,
@@ -706,8 +854,18 @@ export function declareAddGang(state, seat, tileType) {
   return { outcome: 'addgang', seat };
 }
 
-/** 計算台數；本玩法沒有花牌與搶槓，採 16 張台灣麻雀的基本台型。 */
-export function scoreHand(state, { winner, winType, from = null }) {
+/** 計算台數／番數；台灣 16 張計台，日本 13 張以 japan.mjs 計番。 */
+export function scoreHand(state, { winner, winType, from = null, winningTile = null }) {
+  if (state.ruleSet === 'japan') {
+    const sc = scoreJapanHand(state, { winner, winType, from, winningTile });
+    const bonus = Math.max(0, Math.floor(Number(state.itemScoreBonus?.[winner] || 0)));
+    if (bonus > 0 && sc.valid) {
+      sc.breakdown = [...sc.breakdown, { name: '道具加成', tai: bonus }];
+      sc.tai += bonus;
+      sc.han = sc.tai;
+    }
+    return sc;
+  }
   const breakdown = [];
   const add = (name, tai) => {
     if (tai > 0) breakdown.push({ name, tai });
@@ -726,6 +884,8 @@ export function scoreHand(state, { winner, winType, from = null }) {
     if (zimo && winner === state.dealer && state.discardCount === 0 && melds.length === 0) {
       add('天胡', 8);
     }
+    const itemBonus = Math.max(0, Math.floor(Number(state.itemScoreBonus?.[winner] || 0)));
+    if (itemBonus > 0) breakdown.push({ name: '道具加成', tai: itemBonus });
     const tai = breakdown.reduce((n, item) => n + item.tai, 0);
     return { tai, breakdown };
   }
@@ -804,6 +964,8 @@ export function scoreHand(state, { winner, winType, from = null }) {
     add('天胡', 8);
   }
 
+  const itemBonus = Math.max(0, Math.floor(Number(state.itemScoreBonus?.[winner] || 0)));
+  if (itemBonus > 0) breakdown.push({ name: '道具加成', tai: itemBonus });
   const tai = breakdown.reduce((n, item) => n + item.tai, 0);
   return { tai, breakdown };
 }
@@ -813,7 +975,11 @@ function cloneMelds(melds) {
 }
 
 function finishWin(state, { winner, from, winType, winningTile, winningTileId }) {
-  const { tai, breakdown } = scoreHand(state, { winner, winType, from });
+  const scored = scoreHand(state, { winner, winType, from, winningTile });
+  const { tai, breakdown } = scored;
+  if (state.ruleSet === 'japan' && (!breakdown?.length || tai < thresholdOf(state))) {
+    throw new GameError('這手牌未達到日本麻雀的役種或最低番數要求。');
+  }
   const deltas = [0, 0, 0, 0];
   if (winType === 'zimo') {
     for (let s = 0; s < 4; s++) {
@@ -843,6 +1009,8 @@ function finishWin(state, { winner, from, winType, winningTile, winningTileId })
     winningTileId,
     tai,
     breakdown,
+    ruleSet: state.ruleSet || 'taiwan',
+    ...(state.ruleSet === 'japan' ? { han: tai, fu: scored.fu ?? 0 } : {}),
     deltas,
     scoresAfter: [...state.scores],
     nextDealer,
@@ -852,11 +1020,12 @@ function finishWin(state, { winner, from, winType, winningTile, winningTileId })
     revealMelds: cloneMelds(state.melds),
   };
   emitEvent(state, { type: 'hu', seat: winner, from, winType, tileType: winningTile, tai });
+  const unit = state.ruleSet === 'japan' ? '番' : '台';
   addLog(
     state,
     winType === 'zimo'
-      ? `${seatWind(winner)}家自摸 ${TILE_NAMES[winningTile]}，${tai} 台！`
-      : `${seatWind(winner)}家胡了 ${seatWind(from)}家的 ${TILE_NAMES[winningTile]}，${tai} 台！`,
+      ? `${seatWind(winner)}家自摸 ${TILE_NAMES[winningTile]}，${tai} ${unit}！`
+      : `${seatWind(winner)}家胡了 ${seatWind(from)}家的 ${TILE_NAMES[winningTile]}，${tai} ${unit}！`,
     'win',
   );
 }
@@ -874,6 +1043,7 @@ function finishExhaustiveDraw(state) {
     winningTile: null,
     tai: 0,
     breakdown: [],
+    ruleSet: state.ruleSet || 'taiwan',
     deltas: [0, 0, 0, 0],
     scoresAfter: [...state.scores],
     nextDealer: state.dealer,
@@ -927,6 +1097,9 @@ export function getPlayerView(state, seat) {
     handNo: state.handNo,
     dealer: state.dealer,
     roundWind: state.roundWind ?? 0,
+    ruleSet: state.ruleSet || 'taiwan',
+    minScore: thresholdOf(state),
+    riichi: state.riichi ? [...state.riichi] : [false, false, false, false],
     teamMode: state.teamMode,
     turn: state.turn,
     phase: state.phase,

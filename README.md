@@ -1,31 +1,45 @@
-# 明星三缺一 · 3D 麻雀
+# 摸魚三缺一 · 3D 麻雀
 
 一個可以直接在瀏覽器玩的 **3D 台灣 16 張麻雀**：有會員註冊／登入、單人對電腦、2v2 組隊練習、好友私人牌房、**大牌學堂（學習模式／簡易模式）**、完整對局與結算，以及全部由程式即時合成的原創背景音樂與音效。
 
 > 四位「明星牌手」曼妮、大寶、周先生、紅紅，以及牌面、牌桌、配樂與音效皆為本專案原創；沒有使用真實名人的姓名、肖像、錄音或第三方遊戲素材。
 
-![明星三缺一 登入頁](docs/screenshots/auth-1440.png)
+![摸魚三缺一 登入頁](docs/screenshots/auth-1440.png)
 
-## 📱 Android Q雀版（2D Q版公仔・已出 APK）
+## 📱 摸魚三缺一・Q雀版（Android APK＋網頁版同步新玩法）
 
-**下載：[q-mahjong-android-v1.0.0.apk](dist/android/q-mahjong-android-v1.0.0.apk)**（2.8 MB・Android 7.0+・直向）  
+**下載：[q-mahjong-android-v1.1.0.apk](dist/android/q-mahjong-android-v1.1.0.apk)**（4.7 MB・Android 7.0+・直向）  
+**網頁版（同一套 Q雀玩法）：** 啟動 `npm start` 後開 <http://localhost:8080/q/>（Android／Q雀網頁版與 APK 共用 `android/web`）  
 詳細玩法、建置、連線與語音說明：[android/README.md](android/README.md)
 
-同一個 repo 新增了獨立 Android 版：精緻 **2D Q版公仔**（曼妮、大寶、周先生、紅紅＋麻雀「小雀」）、深翡翠歌廳牌桌與卡片式手機介面；**原創 BGM × 2＋搞笑神經語音對話 × 56 句（字幕同步）**；**經典四人檯**（你＋3 明星 AI）；**大牌心願・簡易模式**（十三幺、大四喜、小四喜、大三元、字一色、清一色：開局已接近完成，好運摸牌＋教練提示一按自摸）；**好友連線・四人房**（4 碼房號、最多 4 真人、空位可補 AI 明星）；**雀幣模擬金錢**（胡牌 = 台數×10＋自摸紅利＋大牌加成，輸／流局不扣）；暱稱、雀幣、積分、設定與紀錄全部存在手機 **SharedPreferences**，離線可玩。
+`v1.1.0` 更新（已套用 Q雀網頁版 `/q/` 與 Android APK）：
 
-| Android 開場 | Android 大廳 | 大牌心願選課 |
+- **單人開局自選換牌**：每局開頭可以揀最多 **3 張**唔想要嘅手牌，同牌牆隨機對換（或直接開波）。
+- **10 本道具書**（經典單人、每局每本可用一次）：👁 天眼書（睇牌牆頭 5 張）、🔄 轉運書（換走一張手牌）、❄ 定身書（對手下次唔准摸牌）、🍽 點菜書（指定牌對手會打出俾你）、🌟 召喚書（下次必摸指定牌）、👑 天胡書（手牌重組為大牌即刻自摸）、🧧 財神書（+3 台／番）、🛡 護身書（免輸分）、💰 招財書（雀幣獎勵 ×2）、🤐 封口書（對手唔可以食碰槓胡你下一張牌）。
+- **日本 13 張＋台灣 16 張玩法及教學**：開局前可揀台灣 16 張（五副面子＋眼・吃碰槓・台數）或日本 13 張（四副面子＋眼・役種計番・立直 +1 番・七對子／國士無雙・無役不能胡）。大廳有兩個玩法教學入口。
+- **最低胡牌要求**：可設定「最低台數／最低番數」（台灣 0–12 台、日本 1–12 番）；未夠分唔可以自摸或接炮，AI 都要守同一門檻。偏好設定存在手機。
+- **預設廣東話配音**：56 句全新地道廣東話台詞改用 `zh-HK` 神經語音（曼妮 HiuMaan、大寶／周先生 WanLung、紅紅 HiuGaai）；可於設定切換國語。語音係 TTS 合成預錄，非真人錄音。
+- **正名「摸魚三缺一」**：APK、Android 圖示標籤、Q雀網頁版、原本 3D 網頁版同文件全部改名；3D 網頁版首頁／大廳左下角有「Q雀網頁版」入口，連去 `/q/`。
+
+| Q雀網頁版大廳 | 開局選擇玩法＋最低胡牌門檻 | 日本 13 張教學 |
 | --- | --- | --- |
-| <img src="docs/android/landing.png" alt="Android 開場" width="220" /> | <img src="docs/android/home.png" alt="Android 大廳" width="220" /> | <img src="docs/android/lessons.png" alt="大牌心願選課" width="220" /> |
+| <img src="docs/android/home.png" alt="Q雀網頁版大廳" width="220" /> | <img src="docs/android/rules-japan.png" alt="開局選擇日本 13 張、最低 3 番" width="220" /> | <img src="docs/android/tutorial-japan.png" alt="日本 13 張教學" width="220" /> |
 
-| 大四喜・簡易模式對局 | 大四喜達成（+1,395 雀幣） | 好友四人房（Android WebView 連線） |
+| 日本 13 張・開局自選換牌 | 十本道具書 | 天眼書・牌牆透視 |
 | --- | --- | --- |
-| <img src="docs/android/game-big-four.png" alt="大四喜對局" width="220" /> | <img src="docs/android/result-big-four.png" alt="大四喜結算" width="220" /> | <img src="docs/android/game-online.png" alt="好友四人房" width="220" /> |
+| <img src="docs/android/japan-swap.png" alt="日本 13 張開局換牌與十本道具書" width="220" /> | <img src="docs/android/items.png" alt="十本道具書" width="220" /> | <img src="docs/android/items-peek.png" alt="天眼書透視五張牌" width="220" /> |
 
-> 截圖全部來自 Android 14 模擬器實際安裝 APK（1080×2400）。好友四人房以本 repo 的 Node WebSocket 房間伺服器即時同步（區網 `http://<電腦IP>:8080`；模擬器預設 `10.0.2.2:8080`）；本質是房間伺服器連線而非無伺服器 P2P。語音為 **AI 神經語音合成（TTS）預錄對白**，不是真人錄音。雀幣純娛樂，不可兌現。
+| Android 實機：清一色 11 番・+265 雀幣 | Q雀網頁版：同局結果 |
+| --- | --- |
+| <img src="docs/android/result-japan-android.png" alt="Android 模擬器日本 13 張結果" width="240" /> | <img src="docs/android/result-japan-web.png" alt="Q雀網頁版日本 13 張結果" width="220" /> |
+
+> 新玩法截圖為 390×844 的 Q雀網頁版（與 APK 同一份介面）；Android 結果截圖來自 Android 14 模擬器（1080×2400）實際安裝 v1.1.0 APK。好友四人房仍以本 repo 的 Node WebSocket 房間伺服器即時同步（區網 `http://<電腦IP>:8080`；模擬器預設 `10.0.2.2:8080`），不是無伺服器 P2P；線上四人房用台灣 16 張經典規則，日本 13 張／道具書／換牌／最低番數用於單人經典。
 
 ```powershell
-npm run build:android:web              # 打包 Q版 WebView 內容
-npm run test:android                   # Android Q雀 E2E（4/4）
+npm run build:android:web              # 打包 Q雀 WebView／網頁版內容（android/web）
+npm test                               # 45 個測試（含日本 13 張役種、門檻、換牌、道具書）
+npm run test:e2e                       # 原本 3D 網頁版 E2E（6/6）
+npm run test:android                   # Q雀 E2E（5/5）
 cd android; .\gradlew.bat assembleRelease
 ```
 
@@ -197,9 +211,9 @@ npm start
 ## 測試
 
 ```bash
-npm test          # Node 單元 + 伺服器整合測試（38 個；含 Android 獎勵／本機牌局／guest API）
+npm test          # Node 單元 + 伺服器整合測試（45 個；含日本役種／門檻／換牌／十本道具書）
 npm run test:e2e  # Playwright 瀏覽器端對端測試（6 個劇本）
-npm run test:android  # Android Q雀介面 E2E（4 個劇本；Chrome／Edge headless）
+npm run test:android  # Android Q雀介面 E2E（5 個劇本；Chrome／Edge headless）
 ```
 
 - `npm test` 涵蓋：136 張牌／開局張數、和牌判斷、台數與零和計分、吃碰槓的合法性、多家可胡優先順序、個人視圖資訊隱藏、**400 局 AI 全自動模擬**（牌數守恆、不卡局；本次結果 398 勝／2 流局）、十三幺／大四喜／小四喜計台、六堂大牌教案的起手合法性與完整自摸模擬、教練建議棄牌、必要牌判斷、動態好運摸牌後備、會員 API、單人／組隊練習、大牌學堂學習模式與簡易模式（含必要牌被擋、重新開始、戰績寫入）、好友房間、離開託管、逾時自動出牌。
@@ -211,11 +225,14 @@ npm run test:android  # Android Q雀介面 E2E（4 個劇本；Chrome／Edge hea
   5. 手機版（390×844）：不橫向溢出、手牌快捷列換行、選牌與打出、玩家面板不重疊。
   6. 大牌學堂：大廳入口與六堂選課彈窗、學習模式做大四喜（必要牌被擋、教練提示、教練目標卡、完整自摸結算 49 台）、簡易模式做十三幺（自由打出必要牌、完整自摸結算、再練一次）。
 - 若 Chrome 不在預設路徑，設定 `CHROME_PATH` 環境變數即可。測試時使用 `?lite=1` 與關閉音效輸出，不影響產品程式碼。
-- `npm run test:android`（390×844 直式）：開場／大廳／BGM／語音／設定與本機存檔；大牌心願大四喜由提示選牌一路自摸，49 台獎勵 +1,395 雀幣與重新載入持久化；經典四人檯完整一局；好友四人房兩位真人建房＋加入、補 2 位 AI、同步開局與出牌。另以 Android 14 模擬器實際安裝 release APK、adb 觸控、SharedPreferences 重開驗證與 Android WebView 連線房測試，詳見 [android/README.md](android/README.md)。
+- `npm test` 新增 `tests/japan-items.test.mjs`：日本 13 張開局張數／七對子／國士無雙／清一色等役種、冇役不能胡、立直 +1 番、最低番數／台數門檻（未夠分不能自摸、AI 同樣受限）、日本 AI 全自動模擬、開局自選換牌（最多 3 張、保持 136 張）、10 本道具書效果／每局每本一次，以及定身跳摸／召喚必得／封口免宣告／點菜出牌／護身免扣分／招財加倍等引擎鉤子。
+- `npm run test:android`（390×844 直式）：開場／大廳／**預設廣東話語音**／可切換國語／BGM／設定與本機存檔；大牌心願大四喜由提示選牌一路自摸，49 台獎勵 +1,395 雀幣與重新載入持久化；經典四人檯完整一局；**日本 13 張玩法**：台灣與日本教學、最低 3 番、自選兩張牌換走、10 本道具書、天眼書窺視 5 張、天胡書重組清一色再自摸 11 番 +265 雀幣；好友四人房兩位真人建房＋加入、補 2 位 AI、同步開局與出牌。另以 Android 14 模擬器實際安裝 v1.1.0 release APK、以 CDP 驗證同一日本流程、SharedPreferences 重開保留存檔，詳見 [android/README.md](android/README.md)。
 
 ## 規則範圍與已知限制
 
-- 本作是**休閒版台灣 16 張麻雀**：不設花牌、搶槓、一炮多響；只有東風圈（以局數與莊家輪替，不進行完整四圈計分）；所有牌局由同一個 Node.js 行程處理，適合親友聚會與單機／區網娛樂。
+- 原 3D 網頁版（`/`）是**休閒版台灣 16 張麻雀**：不設花牌、搶槓、一炮多響；只有東風圈（以局數與莊家輪替，不進行完整四圈計分）。新增的 **Q雀版網頁版（`/q/`）與 Android APK 同步提供**：台灣 16 張、日本 13 張單人經典、最低胡牌門檻、開局自選換牌、十本道具書、廣東話預設配音；好友連線房維持台灣 16 張經典。
+- 日本 13 張是**休閒簡化東風戰**：四副面子＋一對眼／七對子／國士無雙、役種計番、立直 +1 番；不設花牌、寶牌／裏寶牌、一發、振聽、符數上限（分數＝番數、零和）。可設定最低 1–12 番；無役不能胡牌（門前清自摸和本身是役）。完整役種與玩法見 Q雀版教學彈窗。
+- 十本道具書只套用於 Q雀版／Android 的**單人經典**（每局每本一次）：天眼書、轉運書、定身書、點菜書、召喚書、天胡書、財神書、護身書、招財書、封口書。開局換牌套用於 Q雀版／Android 的單人經典與大牌心願（每局最多 3 張）；線上好友房不設道具書。
 - 大牌學堂的「十三幺」採本作休閒版定義：17 張全為 13 種么九與字牌、每種至少一張（4 張可重複），不須面子；「大四喜／小四喜」依常規面子組合計台。大牌學堂與簡易模式不設吃、碰、槓，明星只陪打不會胡牌；這兩種模式的牌局一樣會更新帳號的對局數、勝場、最高台數與雀幣。
 - 會員資料儲存在單一 JSON 檔，沒有電子郵件驗證、密碼重設或第三方登入；若要公開上網，請自行加上 HTTPS、反向代理、資料庫與更完整的帳號安全機制。
 - 房間狀態在記憶體中，伺服器重啟後進行中的牌局會消失。
@@ -226,4 +243,4 @@ npm run test:android  # Android Q雀介面 E2E（4 個劇本；Chrome／Edge hea
 
 - 本專案程式碼採 MIT 授權，詳見 [LICENSE](LICENSE)。
 - 第三方套件與字型（Three.js、ws、esbuild、playwright-core、Noto Serif/Sans TC）說明見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- 角色、牌面、牌桌、配樂與音效均為原創；願你在這張翠絨牌桌上玩得開心。
+- 角色、牌面、牌桌、配樂與音效均為原創；Q雀版語音為 AI 神經語音（TTS）預錄合成（預設廣東話、可切換國語），非真人錄音。願你在這張翠絨牌桌／Q雀牌桌上玩得開心。

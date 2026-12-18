@@ -81,8 +81,8 @@ export function shantenFromCounts(counts, setsNeeded) {
   return 2 * setsNeeded - bestScore;
 }
 
-export function handShanten(hand, meldCount = 0) {
-  return shantenFromCounts(countTypes(hand), 5 - meldCount);
+export function handShanten(hand, meldCount = 0, setsTotal = 5) {
+  return shantenFromCounts(countTypes(hand), setsTotal - meldCount);
 }
 
 /** 不含向聽的牌效率分數：對子、相連牌與中張比孤張更有價值。 */
@@ -115,8 +115,8 @@ export function handFlexibility(counts) {
  * 在目前手牌中挑一張最該打出的牌。
  * 越小越該打：向聽低者優先留；同向聽時留下牌效率較高的一組。
  */
-export function chooseDiscard(hand, meldCount = 0, rng = Math.random) {
-  const setsNeeded = 5 - meldCount;
+export function chooseDiscard(hand, meldCount = 0, rng = Math.random, setsTotal = 5) {
+  const setsNeeded = setsTotal - meldCount;
   const counts = countTypes(hand);
   const candidates = [];
   for (let t = 0; t < 34; t++) {
@@ -156,8 +156,9 @@ export function chooseSelfAction(state, seat, opts = {}) {
   if (actions.canHu) return { type: 'hu' };
   if (actions.angang.length > 0) return { type: 'angang', tileType: actions.angang[0] };
   if (actions.addGang.length > 0) return { type: 'addgang', tileType: actions.addGang[0] };
+  if (state.ruleSet === 'japan' && actions.riichi && rng() < 0.45) return { type: 'riichi' };
   const meldCount = state.melds[seat].length;
-  const tileId = chooseDiscard(state.hands[seat], meldCount, rng);
+  const tileId = chooseDiscard(state.hands[seat], meldCount, rng, state.ruleSet === 'japan' ? 4 : 5);
   return { type: 'discard', tileId, tileType: getTileType(tileId) };
 }
 
@@ -193,7 +194,7 @@ export function chooseClaim(state, seat, opts = {}) {
 
   const hand = state.hands[seat];
   const meldCount = state.melds[seat].length;
-  const currentSets = 5 - meldCount;
+  const currentSets = (state.ruleSet === 'japan' ? 4 : 5) - meldCount;
   const baseCounts = countTypes(hand);
   const currentShanten = shantenFromCounts(baseCounts, currentSets);
   const tile = pc.tileType;
@@ -227,5 +228,5 @@ export function chooseClaim(state, seat, opts = {}) {
 /** 逾時自動出牌用：只選擇要打出的牌，不自動宣告胡／槓。 */
 export function chooseAutoDiscard(state, seat, opts = {}) {
   const rng = opts.rng || Math.random;
-  return chooseDiscard(state.hands[seat], state.melds[seat].length, rng);
+  return chooseDiscard(state.hands[seat], state.melds[seat].length, rng, state.ruleSet === 'japan' ? 4 : 5);
 }

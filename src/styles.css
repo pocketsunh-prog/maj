@@ -1,5 +1,5 @@
 /* ==================================================================
-   明星三缺一 · 3D 麻雀 — 視覺樣式
+   摸魚三缺一 · 3D 麻雀 — 視覺樣式
    深酒紅歌廳 × 翠絨牌桌 × 鎏金字體
    ================================================================== */
 @font-face {
@@ -6996,4 +6996,47 @@ kbd {
   .academy-coach__actions .btn {
     width: 100%;
   }
+}
+
+/* ---------- Q雀網頁版入口（/q/ 與 Android 共用同一份 Q版遊戲） ---------- */
+#q-edition-link {
+  display: none;
+  position: fixed;
+  left: 18px;
+  bottom: 16px;
+  z-index: 56;
+  max-width: min(360px, calc(100vw - 36px));
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px 8px 9px;
+  border: 1.5px solid rgba(255, 226, 156, 0.7);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffecb8 0%, #edbd68 60%, #d49a48 100%);
+  color: #44270f;
+  text-decoration: none;
+  box-shadow: 0 5px 0 #96652f, 0 10px 22px rgba(0, 0, 0, 0.32);
+  line-height: 1.25;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+#q-edition-link:hover { filter: brightness(1.06); transform: translateY(-1px); }
+#q-edition-link:active { transform: translateY(2px); box-shadow: 0 2px 0 #96652f; }
+#q-edition-link span {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #b53343;
+  color: #fff2cf;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+#q-edition-link b { font-family: "Noto Serif TC", serif; font-size: 14px; font-weight: 900; white-space: nowrap; }
+#q-edition-link small { font-size: 9px; color: #76522e; white-space: nowrap; }
+body[data-screen="auth"] #q-edition-link,
+body[data-screen="lobby"] #q-edition-link { display: inline-flex; }
+@media (max-width: 620px) {
+  #q-edition-link { left: 10px; bottom: 10px; padding: 6px 10px 6px 7px; gap: 5px; }
+  #q-edition-link small { display: none; }
 }

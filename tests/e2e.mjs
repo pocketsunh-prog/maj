@@ -1,5 +1,5 @@
 /**
- * 明星三缺一 · 瀏覽器端對端測試（Playwright）
+ * 摸魚三缺一 · 瀏覽器端對端測試（Playwright）
  * 執行：npm run test:e2e
  * 使用獨立暫存資料庫與快速 AI；涵蓋註冊/登入、音響控制、規則、單人、大牌學堂、
  * 組隊練習、雙人線上房間、結算/再來一局/離開，以及手機版手牌快捷列。
@@ -230,7 +230,7 @@ async function runTest(name, fn) {
   }
 }
 
-console.log(`\n明星三缺一 E2E · ${baseUrl}\n`);
+console.log(`\n摸魚三缺一 E2E · ${baseUrl}\n`);
 
 // ------------------------------------------------------------------
 // 1. 註冊 / 登入 / 音響 / 規則 / 登出
@@ -238,7 +238,7 @@ console.log(`\n明星三缺一 E2E · ${baseUrl}\n`);
 await runTest('註冊、登入、音響控制、規則彈窗與登出', async () => {
   const { page, errors } = await newPage();
   await page.waitForSelector('#auth-form', { timeout: 15000 });
-  assert.equal(await page.title(), '明星三缺一 · 3D 麻雀');
+  assert.equal(await page.title(), '摸魚三缺一 · 3D 麻雀');
   assert.equal(await page.locator('body').getAttribute('data-screen'), 'auth');
 
   // 空白送出 → 前端驗證

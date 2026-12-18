@@ -139,7 +139,7 @@ npm run test:android # 本 Android Q版介面 Playwright E2E：4/4（390×844 + 
 - `tests/android-logic.test.mjs`（6 tests）：獎勵公式與本機存檔 profile 更新、簡易大四喜自動完成、經典全行程、nextHand、友善錯誤。
 - `tests/android-e2e.mjs`（4 劇本）：開場／大廳／BGM／語音／設定與 localStorage；大牌心願大四喜完整自摸 +1,395 雀幣與重新載入存檔；經典四人檯完整一局；好友四人房 2 真人 + 2 AI 建房、加入、補位、開局、同步出牌。
 - 實機（模擬器）手動驗證：Android 14 API 34 x86_64（1080×2400 / 420 dpi）以 `adb install -r` 安裝 **release APK**；首頁→大廳→大牌心願→大四喜；真實 adb 觸控按「提示」選四萬；完成 49 台自摸獎勵 +1,395；`SharedPreferences` 寫入並在 `am force-stop` 重開後保留 11,395 雀幣／49 積分；於 Android WebView 連 `http://10.0.2.2:8081` 建四人房、補 3 AI、開局；另以 root `server.mjs` 的 `publicDir=android/web` 測 2 真人加入。
-- 已檢查 APK（見 `dist/android/…apk`，2,762,408 bytes；版本 1.0.0 / versionCode 1；minSdk 24 / targetSdk 34）。
+- 已檢查 APK（見 `dist/android/…apk`，2,762,420 bytes；版本 1.0.0 / versionCode 1；minSdk 24 / targetSdk 34；adb 返回鍵在首頁可正確結束 App）。
 
 ## 已知限制
 

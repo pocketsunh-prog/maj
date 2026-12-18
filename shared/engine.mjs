@@ -2,7 +2,8 @@
  * 明星三缺一 · 16 張麻雀規則引擎
  * ------------------------------------------------------------
  * 本引擎採用台灣 16 張牌的基本架構：每人 16 張、莊家 17 張，
- * 五副刻子（碰／槓）加一對眼睛，不設吃牌，並以「台」計分。
+ * 五副面子（刻子或順子）加一對眼睛；另有特殊和牌「十三幺」。
+ * 吃只限上家，碰槓不限；支援 2v2 組隊與大牌學堂的好運摸牌。
  * 所有函式都是同步、可序列化的；伺服器與測試共用同一份規則。
  */
 
@@ -132,11 +133,30 @@ function canFormSets(counts, start, setsLeft) {
   return false;
 }
 
+/** 十三幺需要的 13 種么九與字牌：一萬、九萬、一筒、九筒、一條、九條、東南西北中發白。 */
+export const ORPHAN_TYPES = Object.freeze([0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33]);
+
 /**
- * 判斷是否和牌：五副面子（刻子或順子）加一對眼睛。
+ * 十六張版十三幺：沒有任何副露，17 張牌全部是么九與字牌，
+ * 且 13 種么九／字牌每種至少一張（其餘四張可重複任一么九或字牌）。
+ */
+export function isThirteenOrphans(hand, meldCount = 0) {
+  if (meldCount !== 0 || hand.length !== 17) return false;
+  const counts = countTypes(hand);
+  let orphanTotal = 0;
+  for (const t of ORPHAN_TYPES) {
+    if (counts[t] < 1) return false;
+    orphanTotal += counts[t];
+  }
+  return orphanTotal === 17;
+}
+
+/**
+ * 判斷是否和牌：五副面子（刻子或順子）加一對眼睛，或特殊和牌「十三幺」。
  * 採台灣 16 張麻雀規則，順子只能由同一花色連續三張組成。
  */
 export function isWinningHand(hand, meldCount = 0) {
+  if (isThirteenOrphans(hand, meldCount)) return true;
   const setsNeeded = 5 - meldCount;
   if (setsNeeded < 0 || hand.length !== setsNeeded * 3 + 2) return false;
   const counts = countTypes(hand);
@@ -303,10 +323,100 @@ function sortTilesInPlace(ids) {
   return ids;
 }
 
+/**
+ * 大牌學堂／簡易模式的好運摸牌：
+ * 先依課程佇列（drawQueue）找牌；佇列用完後，再找手牌仍缺少的目標牌。
+ * 若牌牆已經沒有目標牌，還可從明星手牌或牌河「好運回收」同款牌並交換一張牌牆牌，
+ * 全程維持 136 張牌守恆。
+ */
+function nextLessonDrawType(state, seat) {
+  const lesson = state.lesson;
+  if (!lesson || lesson.seat !== seat) return null;
+  while (Array.isArray(lesson.drawQueue) && lesson.drawQueue.length > 0) {
+    const wanted = lesson.drawQueue.shift();
+    if (state.wall.some((id) => getTileType(id) === wanted)) return wanted;
+  }
+  if (state.wall.length === 0 || !Array.isArray(lesson.targetCounts)) return null;
+  if (Array.isArray(lesson.targetCounts)) {
+    const counts = countTypes(state.hands[seat]);
+    // 先摸牌牆裡現成的目標牌；若牌牆沒有，再看明星手牌與牌河裡有沒有能「好運回收」的同款牌。
+    for (let t = 0; t < 34; t++) {
+      if (counts[t] < lesson.targetCounts[t] && state.wall.some((id) => getTileType(id) === t)) {
+        return t;
+      }
+    }
+    for (let t = 0; t < 34; t++) {
+      if (counts[t] >= lesson.targetCounts[t]) continue;
+      const inOtherHand = state.hands.some((h, s) => s !== seat && h.some((id) => getTileType(id) === t));
+      const inDiscards = state.discards.some((d) => d.some((id) => getTileType(id) === t));
+      if (inOtherHand || inDiscards) return t;
+    }
+  }
+  return null;
+}
+
+function drawLessonTile(state, seat) {
+  const wanted = nextLessonDrawType(state, seat);
+  if (wanted == null) return false;
+  for (let i = state.wall.length - 1; i >= 0; i--) {
+    if (getTileType(state.wall[i]) !== wanted) continue;
+    const id = state.wall.splice(i, 1)[0];
+    state.hands[seat].push(id);
+    sortTilesInPlace(state.hands[seat]);
+    state.drawnTileId = id;
+    state.turn = seat;
+    state.phase = 'discard';
+    state.pendingClaim = null;
+    state.drawnFromKong = false;
+    return true;
+  }
+  // 進階好運：牌牆裡已經沒有這張牌（例如玩家不小心把必要牌打掉了）。
+  // 從明星手牌或牌河找回一張同款牌，並用牌牆最前面的一張替換，維持四家張數與 136 張守恆。
+  if (state.wall.length === 0) return false;
+  let foundId = null;
+  let holder = null;
+  for (let s = 0; s < 4 && foundId == null; s++) {
+    if (s === seat) continue;
+    const list = state.hands[s];
+    const idx = list.findIndex((id) => getTileType(id) === wanted);
+    if (idx >= 0) {
+      foundId = list.splice(idx, 1)[0];
+      holder = { kind: 'hand', seat: s };
+    }
+  }
+  if (foundId == null) {
+    for (let s = 0; s < 4 && foundId == null; s++) {
+      const list = state.discards[s];
+      const idx = list.findIndex((id) => getTileType(id) === wanted);
+      if (idx >= 0) {
+        foundId = list.splice(idx, 1)[0];
+        holder = { kind: 'discard', seat: s };
+      }
+    }
+  }
+  if (foundId == null) return false;
+  const replacement = state.wall.shift();
+  if (holder.kind === 'hand') {
+    state.hands[holder.seat].push(replacement);
+    sortTilesInPlace(state.hands[holder.seat]);
+  } else {
+    state.discards[holder.seat].push(replacement);
+  }
+  state.hands[seat].push(foundId);
+  sortTilesInPlace(state.hands[seat]);
+  state.drawnTileId = foundId;
+  state.turn = seat;
+  state.phase = 'discard';
+  state.pendingClaim = null;
+  state.drawnFromKong = false;
+  return true;
+}
+
 function drawNext(state, seat) {
   state.turn = seat;
   state.drawnTileId = null;
   state.drawnFromKong = false;
+  if (drawLessonTile(state, seat)) return true;
   const id = drawTile(state, seat, { fromTail: false });
   if (id === null) {
     finishExhaustiveDraw(state);
@@ -604,6 +714,22 @@ export function scoreHand(state, { winner, winType, from = null }) {
   };
   const hand = state.hands[winner];
   const melds = state.melds[winner];
+  const zimo = winType === 'zimo';
+
+  // 十三幺：特殊和牌，不拆成五副面子；只加門清／自摸、天胡與海底／河底。
+  if (isThirteenOrphans(hand, melds.length)) {
+    add('十三幺', 32);
+    if (zimo) add('門清自摸', 3);
+    else add('門清', 1);
+    if (zimo && state.wall.length === 0) add('海底撈月', 1);
+    if (!zimo && state.wall.length === 0) add('河底撈魚', 1);
+    if (zimo && winner === state.dealer && state.discardCount === 0 && melds.length === 0) {
+      add('天胡', 8);
+    }
+    const tai = breakdown.reduce((n, item) => n + item.tai, 0);
+    return { tai, breakdown };
+  }
+
   const decomposition = decomposeWinningHand(hand, melds.length);
   if (!decomposition) throw new GameError('手牌尚未成胡，無法計台。');
   const pair = decomposition.pair;
@@ -618,7 +744,6 @@ export function scoreHand(state, { winner, winType, from = null }) {
     ...decomposition.sets,
   ];
   const tripletTypeSet = new Set(allSets.filter((s) => s.kind === 'triplet').map((s) => s.tile));
-  const zimo = winType === 'zimo';
 
   // 底台
   add('胡牌底台', 1);
@@ -657,10 +782,19 @@ export function scoreHand(state, { winner, winType, from = null }) {
   else if (dragonSets.length === 2 && pair >= 31) add('小三元', 4);
   for (const t of dragonSets) add(`三元牌刻・${TILE_NAMES[t]}`, 1);
 
-  // 風牌：圈風以東風計，門風依和牌者座位計
-  if (tripletTypeSet.has(27)) add('圈風刻・東', 1);
-  const ownWind = 27 + winner;
-  if (tripletTypeSet.has(ownWind)) add(`門風刻・${WINDS[winner]}`, 1);
+  // 四喜：四組風刻為大四喜；三組風刻＋一對風牌眼睛為小四喜。
+  const windTriplets = [27, 28, 29, 30].filter((t) => tripletTypeSet.has(t)).length;
+  const bigFourWinds = windTriplets === 4;
+  const smallFourWinds = windTriplets === 3 && pair >= 27 && pair <= 30;
+  if (bigFourWinds) add('大四喜', 32);
+  else if (smallFourWinds) add('小四喜', 16);
+
+  // 風牌：圈風以東風計，門風依和牌者座位計（大／小四喜不重複計）
+  if (!bigFourWinds && !smallFourWinds) {
+    if (tripletTypeSet.has(27)) add('圈風刻・東', 1);
+    const ownWind = 27 + winner;
+    if (tripletTypeSet.has(ownWind)) add(`門風刻・${WINDS[winner]}`, 1);
+  }
 
   // 特殊和牌
   if (zimo && state.drawnFromKong) add('槓上開花', 1);

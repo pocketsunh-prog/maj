@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { WebSocket } from 'ws';
 import { createGameServer } from '../server.mjs';
+import { getTileType } from '../shared/engine.mjs';
+import { coachDiscardType, getLesson } from '../shared/academy.mjs';
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -591,6 +593,153 @@ test('連線中離開：座位自動交由 AI 託管，其他玩家可繼續；�
     await waitUntil(() => seen.left?.reason === 'closed', { label: 'closed after abandonment' });
   } finally {
     for (const c of clients) c.close();
+    await cleanup();
+  }
+});
+
+test('大牌學堂：學習模式完成大四喜、教練鎖住必要牌；簡易模式完成十三幺；可重新開始', async () => {
+  const { cleanup, baseUrl } = await startTestServer({ aiTurnMs: 4, aiClaimMs: 3 });
+  const reg = await register(baseUrl, {
+    account: 'academy_tester',
+    nickname: '學堂牌友',
+    password: 'abc12345',
+    avatar: 'jade',
+  });
+  assert.equal(reg.status, 201);
+  const client = await Client.connect(baseUrl, reg.body.token);
+  const fetchMe = async () => (await (await fetch(`${baseUrl}/api/me`, { headers: { Authorization: `Bearer ${reg.body.token}` } })).json()).user;
+  try {
+    // 未知課程會回傳友善錯誤，不會建立牌局。
+    client.send({ type: 'solo:start', mode: 'learn', lessonId: 'missing_lesson' });
+    await waitUntil(() => client.errors.some((e) => /找不到這堂大牌課程/.test(e.message)), { label: 'unknown lesson error' });
+    client.errors.length = 0;
+
+    // ── 學習模式：大四喜 ─────────────────────────────────────────
+    client.send({ type: 'solo:start', mode: 'learn', lessonId: 'big_four_winds' });
+    await waitUntil(() => client.game?.meta?.modeKind === 'learn' && client.game?.view?.phase === 'discard', { label: 'learn game start' });
+    const g0 = client.game;
+    assert.equal(g0.meta.solo, true);
+    assert.equal(g0.meta.teamMode, false);
+    assert.equal(g0.meta.academy.mode, 'learn');
+    assert.equal(g0.meta.academy.lesson.name, '大四喜');
+    assert.equal(g0.meta.academy.lesson.targetTypes.length, 17);
+    assert.equal('drawQueue' in g0.meta.academy.lesson, false);
+    assert.equal(g0.view.turn, 0);
+    assert.equal(g0.view.hand.length, 17);
+    assert.deepEqual(g0.view.selfActions.angang, []);
+    assert.deepEqual(g0.view.selfActions.addGang, []);
+    assert.equal(g0.view.claimOptions, null);
+
+    // 學習模式：東風是必要牌，教練會擋下，不會改變手牌或輪次。
+    const eastId = g0.view.hand.find((id) => getTileType(id) === 27);
+    client.send({ type: 'game:action', action: { action: 'discard', tileId: eastId } });
+    await waitUntil(() => client.errors.some((e) => /必要牌/.test(e.message)), { label: 'essential discard rejected' });
+    assert.equal(client.game.view.hand.length, 17);
+    assert.equal(client.game.view.turn, 0);
+    assert.ok(client.game.view.hand.includes(eastId));
+    client.errors.length = 0;
+
+    // 學堂不設槓牌。
+    client.send({ type: 'game:action', action: { action: 'angang', tileType: 27 } });
+    await waitUntil(() => client.errors.some((e) => /不設吃、碰、槓/.test(e.message)), { label: 'kong rejected in academy' });
+    client.errors.length = 0;
+
+    const playAcademy = async (lessonObj) => {
+      const started = Date.now();
+      while (Date.now() - started < 14000) {
+        const current = client.game;
+        if (current?.view.phase === 'over') return current;
+        if (client.handledVersion !== client.gameVersion) {
+          client.handledVersion = client.gameVersion;
+          const v = current.view;
+          if (v.phase === 'discard' && v.turn === current.meta.youSeat) {
+            if (v.selfActions.canHu) {
+              client.send({ type: 'game:action', action: { action: 'hu' } });
+            } else {
+              const type = coachDiscardType(v.hand, lessonObj.targetCounts);
+              const tileId = type == null ? null : v.hand.find((id) => getTileType(id) === type);
+              assert.ok(tileId != null, 'coach always finds a discardable tile');
+              client.send({ type: 'game:action', action: { action: 'discard', tileId } });
+            }
+          }
+        }
+        await delay(3);
+      }
+      throw new Error('大牌學堂自動對局逾時');
+    };
+
+    const beforeMe = await fetchMe();
+    const finished = await playAcademy(getLesson('big_four_winds'));
+    assert.equal(finished.view.result.type, 'win');
+    assert.equal(finished.view.result.winner, 0);
+    assert.equal(finished.view.result.winType, 'zimo');
+    assert.equal(finished.view.result.tai, 49);
+    assert.ok(finished.view.result.breakdown.some((b) => b.name === '大四喜'));
+    assert.ok(finished.meta.academy.lesson);
+    // 學院模式任何廣播都不會進入搶牌宣告階段，也沒有暗槓／加槓按鈕。
+    assert.equal(
+      client.messages.some((m) => m.type === 'game' && m.meta?.modeKind === 'learn' && m.view?.phase === 'claiming'),
+      false,
+    );
+    assert.equal(
+      client.messages.some((m) => m.type === 'game' && m.meta?.modeKind === 'learn' && (m.view?.selfActions?.angang?.length || m.view?.selfActions?.addGang?.length)),
+      false,
+    );
+    const afterMe = await fetchMe();
+    assert.equal(afterMe.stats.games, beforeMe.stats.games + 1);
+    assert.equal(afterMe.stats.wins, beforeMe.stats.wins + 1);
+    assert.ok(afterMe.stats.bestHand >= 49);
+    assert.ok(afterMe.coins > beforeMe.coins);
+
+    // 結算後「重新開始這一課」：同一教案重新發牌、分數歸零。
+    client.handledVersion = client.gameVersion;
+    client.send({ type: 'academy:restart' });
+    await waitUntil(() => client.game?.view?.handNo === 2 && client.game?.view?.phase === 'discard' && client.game.view.turn === 0, {
+      label: 'academy restart after round',
+    });
+    assert.equal(client.game.meta.academy.lesson.id, 'big_four_winds');
+    assert.ok(client.game.room.seats.every((s) => s.score === 0));
+
+    // 對局中也可按「重新開始」重新擺牌。
+    client.send({ type: 'academy:restart' });
+    await waitUntil(() => client.game?.view?.handNo === 3 && client.game?.view?.turn === 0 && client.game.view.phase === 'discard', {
+      label: 'academy restart mid-round',
+    });
+    assert.equal(client.game.view.hand.length, 17);
+    assert.equal(client.errors.length, 0);
+
+    // ── 簡易模式：十三幺 ─────────────────────────────────────────
+    client.handledVersion = client.gameVersion;
+    client.send({ type: 'solo:start', mode: 'easy', lessonId: 'thirteen_orphans' });
+    await waitUntil(() => client.game?.meta?.modeKind === 'easy' && client.game?.meta?.academy?.lesson?.id === 'thirteen_orphans' && client.game.view.turn === 0, {
+      label: 'easy game start',
+    });
+    assert.equal(client.errors.length, 0);
+    assert.equal(client.game.meta.academy.mode, 'easy');
+    assert.equal(client.game.meta.academy.lesson.name, '十三幺');
+    // 簡易模式不鎖牌：東風在十三幺目標內（需要 2 張），仍然可以打出。
+    const easyHand = client.game.view.hand;
+    assert.equal(easyHand.filter((id) => getTileType(id) === 27).length, 2);
+    const easyEast = easyHand.find((id) => getTileType(id) === 27);
+    const versionBefore = client.gameVersion;
+    client.handledVersion = versionBefore;
+    client.send({ type: 'game:action', action: { action: 'discard', tileId: easyEast } });
+    await waitUntil(() => client.errors.length === 0 && client.gameVersion > versionBefore && client.game.view.turn === 0 && client.game.view.phase === 'discard', {
+      label: 'easy mode accepts essential discard and returns to human turn',
+    });
+    assert.equal(client.errors.length, 0);
+    const easyFinished = await playAcademy(getLesson('thirteen_orphans'));
+    assert.equal(easyFinished.view.result.type, 'win');
+    assert.equal(easyFinished.view.result.winner, 0);
+    assert.equal(easyFinished.view.result.winType, 'zimo');
+    assert.ok(easyFinished.view.result.breakdown.some((b) => b.name === '十三幺'));
+    assert.ok(easyFinished.view.result.tai >= 35);
+    const finalMe = await fetchMe();
+    assert.equal(finalMe.stats.games, beforeMe.stats.games + 2);
+    assert.equal(finalMe.stats.wins, beforeMe.stats.wins + 2);
+    assert.ok(finalMe.stats.bestHand >= 49);
+  } finally {
+    client.close();
     await cleanup();
   }
 });

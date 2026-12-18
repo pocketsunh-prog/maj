@@ -1,7 +1,7 @@
 /**
  * 明星三缺一 · 瀏覽器端對端測試（Playwright）
  * 執行：npm run test:e2e
- * 使用獨立暫存資料庫與快速 AI；涵蓋註冊/登入、音響控制、規則、單人、
+ * 使用獨立暫存資料庫與快速 AI；涵蓋註冊/登入、音響控制、規則、單人、大牌學堂、
  * 組隊練習、雙人線上房間、結算/再來一局/離開，以及手機版手牌快捷列。
  */
 import { chromium } from 'playwright-core';
@@ -248,6 +248,7 @@ await runTest('註冊、登入、音響控制、規則彈窗與登出', async ()
 
   // 登入失敗
   await page.evaluate(() => document.querySelector('[data-action="auth-tab"][data-mode="login"]').click());
+  await waitFn(page, () => document.activeElement?.id === 'auth-password', null, 'login tab auto focus');
   await page.fill('#auth-account', 'nobody_here');
   await page.fill('#auth-password', 'wrongpass');
   await page.evaluate(() => document.querySelector('#auth-submit').click());
@@ -255,6 +256,7 @@ await runTest('註冊、登入、音響控制、規則彈窗與登出', async ()
 
   // 註冊
   await page.evaluate(() => document.querySelector('[data-action="auth-tab"][data-mode="register"]').click());
+  await waitFn(page, () => document.activeElement?.id === 'auth-account', null, 'register tab auto focus');
   await page.fill('#auth-account', 'e2e_mavis');
   await page.fill('#auth-nickname', '雀壇小將');
   await page.fill('#auth-password', 'play3d!');
@@ -262,7 +264,7 @@ await runTest('註冊、登入、音響控制、規則彈窗與登出', async ()
   await page.evaluate(() => document.querySelector('[data-action="pick-avatar"][data-avatar="ocean"]').click());
   assert.equal(await page.locator('#auth-password').inputValue(), 'play3d!', '選擇頭像不應清空密碼欄');
   await page.click('#auth-submit');
-  await page.waitForSelector('.lobby-shell', { timeout: 12000 });
+  await page.waitForSelector('.lobby-shell', { timeout: 20000 });
   await page.waitForTimeout(400);
   await waitFn(page, () => !!window.__maj.app.user, null, 'user after register');
   accounts.mavis = { account: 'e2e_mavis', password: 'play3d!', nickname: '雀壇小將' };
@@ -678,6 +680,212 @@ await runTest('手機版（390×844）：手牌快捷列、選牌、出牌與版
   assert.equal(overlap.topLeft, false, '手機版頂部與左側玩家面板不應重疊');
   assert.equal(overlap.topRight, false, '手機版頂部與右側玩家面板不應重疊');
   assert.ok(overlap.handBar > 500, '手牌快捷列應位於下方');
+  assert.deepEqual(errors, [], `瀏覽器錯誤：${errors.join(' | ')}`);
+});
+
+// ------------------------------------------------------------------
+// 6. 大牌學堂：學習模式做大四喜、簡易模式做十三幺
+// ------------------------------------------------------------------
+await runTest('大牌學堂：學習模式做大四喜、簡易模式做十三幺（教練提示、必要牌保護、結算）', async () => {
+  const learner = await registerAccount('academy', '大牌學徒', 'plum');
+  const { page, errors } = await newPage({ token: learner.token, viewport: { width: 1280, height: 800 } });
+  await page.waitForSelector('.lobby-shell', { timeout: 15000 });
+  await waitFn(page, () => !!window.__maj?.app?.user, null, 'academy learner ready');
+  assert.equal(await page.locator('.academy-banner').count(), 1);
+  assert.match(await page.locator('.academy-banner').innerText(), /大牌學堂/);
+  assert.equal(await page.locator('[data-action="open-academy"]').count(), 2);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), '大廳不可橫向溢出');
+
+  const waitResult = async () => {
+    await waitFn(page, () => window.__maj.app.game?.view?.phase === 'over', null, '大牌學堂對局結束', 26000);
+    await waitFn(page, () => {
+      const o = document.querySelector('.result-overlay');
+      return !!o && getComputedStyle(o).opacity === '1';
+    }, null, '大牌學堂結算畫面', 8000);
+  };
+  // 只用「教練提示」與「打出」按鈕完成：學習模式要能保護必要牌，簡易模式要允許自由出牌。
+  const playAcademyWithUI = async (timeout = 26000) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+      const done = await page.evaluate(() => window.__maj.app.game?.view?.phase === 'over');
+      if (done) {
+        await waitResult();
+        return;
+      }
+      const st = await page.evaluate(() => {
+        const M = window.__maj;
+        const g = M.app.game;
+        if (!g) return null;
+        const v = g.view;
+        return {
+          phase: v.phase,
+          turn: v.turn,
+          me: g.meta.youSeat,
+          canHu: !!v.selfActions?.canHu,
+          lock: M.app.actionLock,
+          sel: M.app.selectedTileId,
+        };
+      });
+      if (st && st.phase === 'discard' && st.turn === st.me && !st.lock) {
+        await page.evaluate((s) => {
+          if (s.canHu) document.querySelector('#action-bar [data-action="self-action"][data-kind="hu"]')?.click();
+          else if (s.sel == null) document.querySelector('#action-bar [data-action="hint-discard"]')?.click();
+          else document.querySelector('#action-bar [data-action="discard-selected"]')?.click();
+        }, st);
+      }
+      await page.waitForTimeout(22);
+    }
+    throw new Error('大牌學堂 UI 自動對局逾時');
+  };
+
+  // ── 學習模式：大四喜 ───────────────────────────────────────────
+  await page.evaluate(() => document.querySelector('[data-action="open-academy"][data-mode="learn"]').click());
+  await page.waitForSelector('.academy-picker', { timeout: 5000 });
+  assert.equal(await page.locator('.lesson-card').count(), 6);
+  const pickerText = await page.locator('.academy-picker').innerText();
+  assert.ok(pickerText.includes('十三幺') && pickerText.includes('大四喜') && pickerText.includes('大三元'));
+  assert.equal(await page.locator('.academy-mode-switch button.is-active').getAttribute('data-mode'), 'learn');
+  await page.evaluate(() => document.querySelector('.lesson-card [data-action="start-academy"][data-lesson="big_four_winds"]').click());
+  await page.waitForSelector('#game-shell', { timeout: 10000 });
+  await waitFn(page, () => window.__maj.app.game?.meta?.modeKind === 'learn' && window.__maj.app.game?.meta?.academy?.lesson?.id === 'big_four_winds', null, 'learn big four game');
+  await waitFn(page, () => window.__maj.app.game?.view?.turn === 0 && window.__maj.app.game.view.phase === 'discard', null, 'learn first turn');
+  assert.equal(await page.locator('.academy-picker').count(), 0, '開始課程後應關閉選課彈窗');
+  assert.match(await page.locator('#game-mode-chip').innerText(), /大牌學堂/);
+  assert.match(await page.locator('#game-mode-chip').innerText(), /大四喜/);
+  assert.equal(await page.locator('#academy-goal').isVisible(), true);
+  assert.match(await page.locator('#academy-goal').innerText(), /學習模式/);
+  assert.match(await page.locator('#academy-goal').innerText(), /大四喜/);
+  assert.equal(await page.locator('#academy-top-btn').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('has-academy')), true);
+  const learnInfo = await page.evaluate(() => {
+    const g = window.__maj.app.game;
+    return {
+      hand: g.view.hand,
+      handValue: g.view.handValue,
+      canHu: !!g.view.selfActions?.canHu,
+      angang: g.view.selfActions?.angang?.length || 0,
+      addGang: g.view.selfActions?.addGang?.length || 0,
+      targetCounts: g.meta.academy.lesson.targetCounts,
+    };
+  });
+  assert.equal(learnInfo.hand.length, 17);
+  assert.equal(learnInfo.canHu, false);
+  assert.equal(learnInfo.angang, 0);
+  assert.equal(learnInfo.addGang, 0);
+  const eastId = learnInfo.hand.find((id) => Math.floor(id / 4) === 27);
+  // 學習模式點選必要牌：被教練擋下，不選取也不出牌。
+  const blocked = await page.evaluate((id) => {
+    window.__maj.debug.selectOrDiscard(id);
+    return { sel: window.__maj.app.selectedTileId, toasted: [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('必要牌')) };
+  }, eastId);
+  assert.equal(blocked.sel, null);
+  await waitFn(page, () => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('必要牌')), null, 'essential tile coach toast');
+
+  // 教練提示：挑一張可打出的多餘牌，並且會顯示提示文案。
+  await page.evaluate(() => document.querySelector('#action-bar [data-action="hint-discard"]').click());
+  await waitFn(page, () => window.__maj.app.selectedTileId != null, null, 'coach hint selects a tile');
+  const hintInfo = await page.evaluate(() => {
+    const M = window.__maj;
+    const id = M.app.selectedTileId;
+    const g = M.app.game;
+    const type = Math.floor(id / 4);
+    return { type, typeCount: g.view.hand.filter((x) => Math.floor(x / 4) === type).length, targetCount: g.meta.academy.lesson.targetCounts[type] };
+  });
+  assert.ok(hintInfo.typeCount > hintInfo.targetCount, '教練提示選中的必須是可安全打出的多餘牌');
+
+  // 打開教練目標卡：17 張目標牌型、三步提示與重新開始按鈕。
+  await page.evaluate(() => document.querySelector('#academy-goal [data-action="open-academy-lesson"]').click());
+  await page.waitForSelector('.academy-coach-card', { timeout: 4000 });
+  assert.equal(await page.locator('.academy-coach-card .mini-tile--coach').count(), 17);
+  const coachText = await page.locator('.academy-coach-card').innerText();
+  assert.ok(coachText.includes('教練的三步提示') && coachText.includes('大四喜') && coachText.includes('重新開始這一課'));
+  assert.equal(await page.locator('.academy-coach-card [data-action="academy-restart"]').count(), 1);
+  await page.evaluate(() => document.querySelector('.academy-coach-card .modal-close').click());
+  await waitFn(page, () => !document.querySelector('.academy-coach-card'), null, 'check modal closed');
+
+  await playAcademyWithUI();
+  const learnResult = await page.evaluate(() => {
+    const g = window.__maj.app.game;
+    const overlay = document.querySelector('.result-overlay');
+    return {
+      r: g.view.result,
+      title: document.querySelector('#result-title')?.innerText,
+      chip: document.querySelector('.result-chip--gold')?.innerText,
+      hasAcademyClass: overlay?.querySelector('.result-card--academy') != null,
+      overlayText: overlay?.innerText || '',
+      nextLabel: document.querySelector('.result-overlay [data-action="next-hand"]')?.innerText,
+    };
+  });
+  assert.equal(learnResult.r.type, 'win');
+  assert.equal(learnResult.r.winner, 0);
+  assert.equal(learnResult.r.winType, 'zimo');
+  assert.equal(learnResult.r.tai, 49);
+  assert.ok(learnResult.r.breakdown.some((b) => b.name === '大四喜'));
+  assert.match(learnResult.title, /大四喜.*達成/);
+  assert.match(learnResult.chip, /大四喜 \+32 台/);
+  assert.equal(learnResult.hasAcademyClass, true);
+  assert.match(learnResult.nextLabel, /再練一次/);
+  assert.match(learnResult.overlayText, /大牌學堂/);
+
+  // 收起結算可查看牌桌；再打開後返回大廳。
+  await page.evaluate(() => document.querySelector('.result-overlay [data-action="hide-result"]').click());
+  await waitFn(page, () => !document.querySelector('.result-overlay'), null, 'hide academy result');
+  assert.equal(await page.locator('#academy-goal').isVisible(), true);
+  assert.equal(await page.locator('#reopen-result').isVisible(), true);
+  await page.evaluate(() => document.querySelector('#reopen-result').click());
+  await waitFn(page, () => !!document.querySelector('.result-overlay'), null, 'reopen academy result');
+  await page.evaluate(() => document.querySelector('.result-overlay [data-action="result-leave"]').click());
+  await page.waitForSelector('.lobby-shell', { timeout: 10000 });
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.body.classList.contains('has-academy')), false);
+
+  // ── 簡易模式：十三幺 ─────────────────────────────────────────
+  await page.evaluate(() => document.querySelector('[data-action="open-academy"][data-mode="easy"]').click());
+  await page.waitForSelector('.academy-picker', { timeout: 5000 });
+  assert.equal(await page.locator('.academy-mode-switch button.is-active').getAttribute('data-mode'), 'easy');
+  assert.match(await page.locator('.academy-picker').innerText(), /簡易模式/);
+  await page.evaluate(() => document.querySelector('.lesson-card [data-action="start-academy"][data-lesson="thirteen_orphans"]').click());
+  await waitFn(page, () => window.__maj.app.game?.meta?.modeKind === 'easy' && window.__maj.app.game?.meta?.academy?.lesson?.id === 'thirteen_orphans', null, 'easy thirteen orphans game');
+  await waitFn(page, () => window.__maj.app.game?.view?.turn === 0 && window.__maj.app.game.view.phase === 'discard', null, 'easy first turn');
+  assert.match(await page.locator('#academy-goal').innerText(), /簡易模式/);
+  assert.match(await page.locator('#academy-goal').innerText(), /十三幺/);
+  const easyInfo = await page.evaluate(() => {
+    const g = window.__maj.app.game;
+    const east = g.view.hand.find((id) => Math.floor(id / 4) === 27);
+    window.__maj.debug.selectOrDiscard(east);
+    return { east, sel: window.__maj.app.selectedTileId, hand: g.view.hand.length };
+  });
+  assert.equal(easyInfo.sel, easyInfo.east, '簡易模式不鎖牌，目標內的必要牌也可以打出');
+  await page.evaluate(() => document.querySelector('#action-bar [data-action="discard-selected"]').click());
+  await waitFn(page, () => window.__maj.app.selectedTileId === null && !window.__maj.app.actionLock && window.__maj.app.game.view.turn === 0 && window.__maj.app.game.view.phase === 'discard', null, 'easy discard accepted');
+  await playAcademyWithUI();
+  const easyResult = await page.evaluate(() => {
+    const g = window.__maj.app.game;
+    const overlay = document.querySelector('.result-overlay');
+    return {
+      r: g.view.result,
+      title: document.querySelector('#result-title')?.innerText,
+      chip: document.querySelector('.result-chip--gold')?.innerText,
+      overlayText: overlay?.innerText || '',
+    };
+  });
+  assert.equal(easyResult.r.type, 'win');
+  assert.equal(easyResult.r.winner, 0);
+  assert.equal(easyResult.r.winType, 'zimo');
+  assert.ok(easyResult.r.breakdown.some((b) => b.name === '十三幺'));
+  assert.ok(easyResult.r.tai >= 35);
+  assert.match(easyResult.title, /十三幺.*達成/);
+  assert.match(easyResult.chip, /十三幺 \+32 台/);
+  assert.match(easyResult.overlayText, /學習模式|簡易模式/);
+  // 再練一次：直接開始同一份教案的新一局。
+  if (await page.locator('.result-overlay [data-action="next-hand"]').count()) {
+    await page.evaluate(() => document.querySelector('.result-overlay [data-action="next-hand"]').click());
+    await waitFn(page, () => window.__maj.app.game?.view?.handNo === 2 && window.__maj.app.game.view.phase === 'discard' && window.__maj.app.game.view.turn === 0, null, 'academy next practice hand');
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('.result-overlay').count(), 0);
+    assert.equal(await page.locator('#academy-goal').isVisible(), true);
+    assert.equal(await page.evaluate(() => window.__maj.app.game.meta.academy.lesson.id), 'thirteen_orphans');
+  }
   assert.deepEqual(errors, [], `瀏覽器錯誤：${errors.join(' | ')}`);
 });
 

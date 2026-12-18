@@ -2,8 +2,9 @@
  * 明星三缺一 · 3D 麻雀伺服器
  * ------------------------------------------------------------
  *  - 會員註冊／登入（scrypt 密碼雜湊、Bearer session）
- *  - 單人牌局、組隊練習、好友 2v2 連線房間（WebSocket）
+ *  - 單人牌局、組隊練習、大牌學堂（學習／簡易模式）、好友 2v2 連線房間（WebSocket）
  *  - 所有對局由伺服器依 shared/engine.mjs 規則裁決，個人視圖只會收到自己的手牌
+ *  - 大牌學堂由 shared/academy.mjs 提供六堂大牌教案與好運摸牌
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,8 +21,12 @@ import {
   declareAnGang,
   declareAddGang,
   GameError,
+  getTileType,
+  TILE_NAMES,
+  isWinningHand,
 } from './shared/engine.mjs';
 import { chooseSelfAction, chooseClaim, chooseAutoDiscard } from './shared/ai.mjs';
+import { getLesson, publicLesson, createAcademyRound } from './shared/academy.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -343,13 +348,14 @@ export function createGameServer(options = {}) {
     room.flowTimer = null;
   }
 
-  function createRoom({ solo = false, teamMode = true, user = null } = {}) {
+  function createRoom({ solo = false, teamMode = true, user = null, academy = null } = {}) {
     const code = solo ? `S${crypto.randomBytes(5).toString('hex').toUpperCase()}` : genRoomCode();
     const room = {
       code,
       id: ++roomCounter,
       solo,
       teamMode,
+      academy,
       hostId: user ? user.id : null,
       phase: 'waiting', // waiting | playing | roundOver
       seats: [null, null, null, null],
@@ -475,11 +481,19 @@ export function createGameServer(options = {}) {
   }
 
   function gameMeta(room) {
+    const academy = room.academy
+      ? {
+          mode: room.academy.mode,
+          lessonId: room.academy.lessonId,
+          lesson: publicLesson(room.academy.lessonId),
+        }
+      : null;
     return {
       code: room.solo ? null : room.code,
       solo: room.solo,
       teamMode: room.teamMode,
-      modeKind: room.solo ? (room.teamMode ? 'team_practice' : 'solo') : 'online',
+      modeKind: academy ? academy.mode : room.solo ? (room.teamMode ? 'team_practice' : 'solo') : 'online',
+      academy,
       hostId: room.hostId,
       phase: room.phase,
       roomId: room.id,
@@ -519,6 +533,15 @@ export function createGameServer(options = {}) {
       const seat = ws.seat;
       const view = getPlayerView(room.engine, seat);
       view.deadline = viewDeadline(room, seat);
+      if (room.academy) {
+        // 大牌學堂／簡易模式只練摸牌與打牌：不開放吃、碰、槓，也不會有宣告階段。
+        view.claimOptions = null;
+        view.claimWaiting = false;
+        if (view.selfActions) {
+          view.selfActions.angang = [];
+          view.selfActions.addGang = [];
+        }
+      }
       send(ws, {
         type: 'game',
         view,
@@ -577,7 +600,8 @@ export function createGameServer(options = {}) {
       const s = room.seats[seat];
       if (!s) return;
       if (s.isAI) {
-        room.flowTimer = later(room, () => aiTakeTurn(room, seat), timings.aiTurn);
+        const delay = room.academy ? Math.min(timings.aiTurn, 460) : timings.aiTurn;
+        room.flowTimer = later(room, () => aiTakeTurn(room, seat), delay);
       } else if (!room.solo) {
         room.deadline = Date.now() + timings.turn;
         const handNo = st.handNo;
@@ -649,6 +673,10 @@ export function createGameServer(options = {}) {
   function commitRoom(room) {
     if (room.deleted) return;
     const st = room.engine;
+    if (room.academy && room.phase === 'playing' && st && st.phase === 'claiming' && st.pendingClaim) {
+      // 學堂與簡易模式：所有吃、碰、槓、胡宣告一律自動過牌，讓玩家專心做大牌。
+      resolveClaims(st, {});
+    }
     if (room.phase === 'playing' && st && st.phase === 'over') {
       room.phase = 'roundOver';
       clearRoomTimers(room);
@@ -666,7 +694,10 @@ export function createGameServer(options = {}) {
     const s = room.seats[seat];
     if (!s || !s.isAI) return;
     try {
-      const action = chooseSelfAction(st, seat, { rng: Math.random });
+      // 大牌學堂／簡易模式的明星只陪打：不胡牌、不槓牌，專心摸打陪玩家完成大牌。
+      const action = room.academy
+        ? { type: 'discard', tileId: chooseAutoDiscard(st, seat) }
+        : chooseSelfAction(st, seat, { rng: Math.random });
       applySelfAction(room, seat, action);
     } catch (err) {
       console.error(`[room ${room.code}] AI 動作失敗，改為自動出牌：`, err);
@@ -739,10 +770,24 @@ export function createGameServer(options = {}) {
     if (room.phase !== 'playing' || !room.engine) throw new GameError('目前不在對局中。');
     const st = room.engine;
     const type = action.action || action.type;
+    if (room.academy && ['angang', 'addgang', 'peng', 'gang', 'chow'].includes(type)) {
+      throw new GameError('大牌學堂與簡易模式不設吃、碰、槓，專心摸牌、打牌就能完成大牌。');
+    }
     if (type === 'discard') {
       if (st.phase !== 'discard' || st.turn !== seat) throw new GameError('現在不是你的出牌時間。');
       const tileId = Number(action.tileId);
       if (!Number.isInteger(tileId)) throw new GameError('請選擇要打出的牌。');
+      if (room.academy?.mode === 'learn') {
+        const lesson = getLesson(room.academy.lessonId);
+        if (isWinningHand(st.hands[seat], st.melds[seat].length)) {
+          throw new GameError(`你已經完成「${lesson.name}」了！請按「自摸」胡牌。`);
+        }
+        const tileType = getTileType(tileId);
+        const held = st.hands[seat].filter((id) => getTileType(id) === tileType).length;
+        if (held > 0 && held <= lesson.targetCounts[tileType]) {
+          throw new GameError(`教練提醒：${TILE_NAMES[tileType]} 是完成「${lesson.name}」的必要牌，先留著。`);
+        }
+      }
       discardTile(st, seat, tileId);
       commitRoom(room);
       return;
@@ -843,13 +888,15 @@ export function createGameServer(options = {}) {
     clearRoomTimers(room);
     if (room.seats.some((s) => !s)) throw new GameError('牌桌尚未坐滿四位玩家。');
     const scores = room.seats.map((s) => s.score || 0);
-    const state = createRound({
-      dealer,
-      handNo,
-      scores,
-      teamMode: room.teamMode,
-      rng: Math.random,
-    });
+    const state = room.academy
+      ? createAcademyRound({ lessonId: room.academy.lessonId, handNo, scores, rng: Math.random })
+      : createRound({
+          dealer,
+          handNo,
+          scores,
+          teamMode: room.teamMode,
+          rng: Math.random,
+        });
     room.engine = state;
     room.handNo = handNo;
     room.phase = 'playing';
@@ -860,11 +907,18 @@ export function createGameServer(options = {}) {
     commitRoom(room);
   }
 
-  function enterSolo(ws, mode) {
+  function enterSolo(ws, mode, lessonId = null) {
     const user = ws.user;
     if (ws.room) detachSocketFromRoom(ws, { notifySelf: false, silent: true });
-    const teamPractice = mode === 'team_practice';
-    const room = createRoom({ solo: true, teamMode: teamPractice, user });
+    const academyMode = mode === 'learn' || mode === 'easy' ? mode : null;
+    let academy = null;
+    if (academyMode) {
+      const lesson = getLesson(lessonId);
+      if (!lesson) throw new GameError('找不到這堂大牌課程，請回到大廳重新選擇。');
+      academy = { mode: academyMode, lessonId: lesson.id };
+    }
+    const teamPractice = mode === 'team_practice' && !academyMode;
+    const room = createRoom({ solo: true, teamMode: teamPractice, user, academy });
     const seat0 = room.seats[0];
     seat0.connected = true;
     const botAt = (seat, personaId) => {
@@ -982,6 +1036,18 @@ export function createGameServer(options = {}) {
     startHand(room, room.engine.result.nextDealer, room.engine.handNo + 1);
   }
 
+  function handleAcademyRestart(ws) {
+    const room = ws.room;
+    if (!room || !room.solo || !room.academy || !room.engine) {
+      throw new GameError('目前不在大牌學堂的課程中。');
+    }
+    clearRoomTimers(room);
+    room.seats.forEach((s) => {
+      if (s) s.score = 0;
+    });
+    startHand(room, 0, room.engine.handNo + 1);
+  }
+
   function handleCloseRoom(ws) {
     const room = ws.room;
     if (!room) return;
@@ -994,7 +1060,12 @@ export function createGameServer(options = {}) {
     if (!msg || typeof msg !== 'object') return;
     const type = msg.type;
     if (type === 'solo:start') {
-      enterSolo(ws, msg.mode === 'team_practice' ? 'team_practice' : 'solo');
+      if (msg.mode === 'learn' || msg.mode === 'easy') enterSolo(ws, msg.mode, msg.lessonId);
+      else enterSolo(ws, msg.mode === 'team_practice' ? 'team_practice' : 'solo');
+      return;
+    }
+    if (type === 'academy:restart') {
+      handleAcademyRestart(ws);
       return;
     }
     if (type === 'room:create') {

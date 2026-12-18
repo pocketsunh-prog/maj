@@ -4,6 +4,7 @@ import { AudioEngine } from './audio.js';
 import { faceDataURL } from './tilefaces.js';
 import { TILE_NAMES, getTileType } from '../shared/engine.mjs';
 import { chooseDiscard as chooseHintDiscard } from '../shared/ai.mjs';
+import { getAcademyProgress, isEssentialForLesson, coachDiscardType } from '../shared/academy.mjs';
 import * as T from './templates.js';
 
 const audio = new AudioEngine();
@@ -60,6 +61,7 @@ const app = {
   audioTrack: audio.getState().trackName,
   audioOpen: false,
   modal: null,
+  modalData: { mode: 'learn' },
   clockOffset: 0,
   countdownDeadline: 0,
   lastTickSecond: null,
@@ -347,6 +349,7 @@ function clearGameState() {
   app.countdownDeadline = 0;
   app.lastTickSecond = null;
   document.body.classList.remove('has-result');
+  document.body.classList.remove('has-academy');
 }
 
 async function showLobby() {
@@ -443,6 +446,8 @@ function onRoomMessage(msg) {
 function renderModal() {
   if (!dom.modal) return;
   if (app.modal === 'rules') dom.modal.innerHTML = T.rulesModalHtml();
+  else if (app.modal === 'academy') dom.modal.innerHTML = T.academyPickerHtml(app.modalData?.mode === 'easy' ? 'easy' : 'learn');
+  else if (app.modal === 'lesson' && app.game?.meta?.academy) dom.modal.innerHTML = T.academyCoachHtml({ view: app.game.view, meta: app.game.meta });
   else if (app.modal === 'leave' && app.game) {
     const { view, meta } = app.game;
     dom.modal.innerHTML = T.leaveModalHtml({ solo: meta.modeKind !== 'online', online: meta.modeKind === 'online', teamMode: meta.teamMode });
@@ -712,6 +717,7 @@ function roundInfoFor(view) {
 }
 
 function modeChipFor(meta, room) {
+  if (meta.academy) return `<span class="mode-chip-dot mode-chip-dot--academy"></span><span>大牌學堂</span><small>${meta.academy.mode === 'learn' ? '學習模式' : '簡易模式'}・${escapeText(meta.academy.lesson.name)}</small>`;
   if (meta.modeKind === 'solo') return `<span class="mode-chip-dot"></span><span>單人牌局</span><small>你 × 3 位明星</small>`;
   if (meta.modeKind === 'team_practice') return `<span class="mode-chip-dot mode-chip-dot--crimson"></span><span>組隊練習</span><small>2v2・與曼妮同隊</small>`;
   return `<span class="mode-chip-dot mode-chip-dot--gold"></span><span>好友牌房</span><strong>${room?.code || ''}</strong>`;
@@ -738,6 +744,57 @@ function panelActive(abs, view, meta) {
   if (view.phase === 'discard' && view.turn === abs) return true;
   if (view.phase === 'claiming' && abs === meta.youSeat && !!view.claimOptions) return true;
   return false;
+}
+
+function academyShortStatus(view, lesson, progress) {
+  if (view.selfActions?.canHu) return '大牌達成！按「自摸」胡牌';
+  const counts = new Map();
+  for (const t of progress.missing) counts.set(t, (counts.get(t) || 0) + 1);
+  if (!counts.size) return '把多餘的牌打掉，繼續加油';
+  return `還缺：${[...counts.entries()].map(([t, n]) => `${TILE_NAMES[t]}${n > 1 ? `×${n}` : ''}`).join('、')}`;
+}
+
+/** 大牌學堂對局中的左側目標卡（手機版隱藏，改用右上角「大牌目標」按鈕）。 */
+function updateAcademyUI(view, meta) {
+  const academy = meta.academy || null;
+  document.body.classList.toggle('has-academy', !!academy);
+  const topBtn = document.getElementById('academy-top-btn');
+  const goal = document.getElementById('academy-goal');
+  if (!academy) {
+    topBtn?.classList.add('hidden');
+    if (goal) {
+      goal.classList.add('hidden');
+      goal.innerHTML = '';
+    }
+    return;
+  }
+  topBtn?.classList.remove('hidden');
+  if (!goal) return;
+  const lesson = academy.lesson;
+  const progress = getAcademyProgress(view.hand || [], lesson.targetCounts);
+  const pct = progress.total ? Math.round((progress.matched / progress.total) * 100) : 0;
+  const isLearn = academy.mode === 'learn';
+  const status = academyShortStatus(view, lesson, progress);
+  goal.classList.remove('hidden');
+  goal.classList.toggle('is-ready', !!view.selfActions?.canHu);
+  goal.innerHTML = `<button type="button" class="academy-goal__btn" data-action="open-academy-lesson" aria-label="打開大牌目標與教練提示">
+    <span class="academy-goal__top"><span class="academy-goal__badge ${isLearn ? 'is-learn' : 'is-easy'}">${isLearn ? '學習模式' : '簡易模式'}</span><span class="academy-goal__more">${T.icon('book')} 目標卡</span></span>
+    <span class="academy-goal__title">${escapeText(lesson.name)} <small>${escapeText(lesson.english)}</small></span>
+    <span class="academy-goal__progress"><span class="academy-goal__bar"><i style="width:${pct}%"></i></span><b>${progress.matched}/${progress.total}</b></span>
+    <span class="academy-goal__hint">${escapeText(status)}</span>
+  </button>`;
+}
+
+/** 學習模式的必要牌保護：回傳提示文字；可自由打出時回傳空字串。 */
+function academySelectionBlock(tileId) {
+  const academy = app.game?.meta?.academy;
+  if (!academy || academy.mode !== 'learn') return '';
+  const { view } = app.game;
+  if (view.selfActions?.canHu) return `你已經完成「${academy.lesson.name}」了！按「自摸」胡牌吧。`;
+  if (isEssentialForLesson(view.hand, academy.lesson.targetCounts, tileId)) {
+    return `教練提醒：${TILE_NAMES[getTileType(tileId)]} 是完成「${academy.lesson.name}」的必要牌，先留著。`;
+  }
+  return '';
 }
 
 function updateGameUI() {
@@ -797,6 +854,8 @@ function updateGameUI() {
   renderActionBar();
   updateHandSR();
   updateMobileHand();
+  updateAcademyUI(view, meta);
+  if (app.modal === 'lesson' && meta.academy) renderModal();
   if (view.phase === 'over' && app.resultVisible && !app.resultHidden) renderResultOverlay();
   updateCountdowns();
 }
@@ -812,6 +871,7 @@ function renderActionBar() {
   if (!el || !app.game) return;
   const { view, meta } = app.game;
   const mySeat = meta.youSeat;
+  const academy = meta.academy || null;
   let html = '';
   if (view.phase === 'claiming' && view.claimOptions) {
     const o = view.claimOptions;
@@ -844,9 +904,12 @@ function renderActionBar() {
     if (selectedType != null) {
       buttons.unshift(`<button class="act-btn act-btn--discard" data-action="discard-selected" ${disabled}>打出 <small>${TILE_NAMES[selectedType]}</small><kbd>Enter</kbd></button>`);
     }
-    buttons.push(`<button class="act-btn act-btn--hint" data-action="hint-discard" title="讓 AI 幫你挑一張好牌" ${disabled}>${T.icon('tip')}<span>提示</span></button>`);
+    buttons.push(`<button class="act-btn act-btn--hint" data-action="hint-discard" title="${academy ? '教練提示：挑一張最該打出的牌' : '讓 AI 幫你挑一張好牌'}" ${disabled}>${T.icon('tip')}<span>提示</span></button>`);
+    const idleText = academy
+      ? (sa.canHu ? `大牌完成！按「自摸」收下 ${academy.lesson.name}` : academy.mode === 'learn' ? '教練已鎖住必要牌・點選要打出的牌' : '好運摸牌已就緒・點選要打出的牌')
+      : '輪到你了・請點選手牌';
     html = `<div class="action-card">
-      <div class="action-status"><span class="status-dot"></span><span>${selectedType != null ? `已選 ${TILE_NAMES[selectedType]}・再按一次或按「打出」` : '輪到你了・請點選手牌'}</span>${deadlineChipHtml()}</div>
+      <div class="action-status"><span class="status-dot"></span><span>${selectedType != null ? `已選 ${TILE_NAMES[selectedType]}・再按一次或按「打出」` : idleText}</span>${deadlineChipHtml()}</div>
       <div class="action-buttons">${buttons.join('')}</div>
     </div>`;
   }
@@ -1171,7 +1234,8 @@ function processGameEvents(prev, msg, { entering, handChanged }) {
   if (handChanged) {
     audio.playSfx('deal');
     if (view.phase === 'discard') {
-      showEventToast(`新一局開始・${seatName(view.dealer)}坐莊`, 'info', 2200);
+      if (meta.academy) showEventToast(`大牌學堂・${meta.academy.lesson.name}（${meta.academy.mode === 'learn' ? '學習模式' : '簡易模式'}）`, 'info', 2600);
+      else showEventToast(`新一局開始・${seatName(view.dealer)}坐莊`, 'info', 2200);
     }
     if (view.phase === 'over') scheduleResult(view.handNo, 420);
   } else if (freshEvent && ev.type !== 'deal') {
@@ -1216,6 +1280,12 @@ function selectOrDiscard(tileId) {
   }
   if (app.actionLock) return;
   if (!view.hand.includes(tileId)) return;
+  const block = academySelectionBlock(tileId);
+  if (block) {
+    audio.playSfx('error');
+    showToast(block, 'info', 2200);
+    return;
+  }
   if (app.selectedTileId === tileId) {
     discardSelected();
     return;
@@ -1234,6 +1304,12 @@ function discardSelected() {
   const mySeat = meta.youSeat;
   const tileId = app.selectedTileId;
   if (view.phase !== 'discard' || view.turn !== mySeat || tileId == null || !view.hand.includes(tileId)) return;
+  const block = academySelectionBlock(tileId);
+  if (block) {
+    audio.playSfx('error');
+    showToast(block, 'info', 2200);
+    return;
+  }
   app.actionLock = true;
   audio.playSfx('click');
   const sent = wsSend({ type: 'game:action', action: { action: 'discard', tileId } });
@@ -1297,6 +1373,35 @@ function giveHint() {
   if (!app.game) return;
   const { view, meta } = app.game;
   if (app.actionLock || view.phase !== 'discard' || view.turn !== meta.youSeat) return;
+  if (meta.academy) {
+    const lesson = meta.academy.lesson;
+    if (view.selfActions?.canHu) {
+      audio.playSfx('select');
+      showToast(`大牌完成了！按「自摸」收下${lesson.name}。`, 'success', 2300);
+      return;
+    }
+    const type = coachDiscardType(view.hand, lesson.targetCounts);
+    const id = type == null ? null : view.hand.find((x) => getTileType(x) === type);
+    if (id == null) {
+      showToast('目前沒有可以打出的多餘牌，先看看目標卡吧。', 'info', 2000);
+      return;
+    }
+    app.selectedTileId = id;
+    scene?.setSelectedTile(id);
+    audio.playSfx('select');
+    renderActionBar();
+    updateHandSR();
+    updateMobileHand();
+    const need = lesson.targetCounts[type] || 0;
+    showToast(
+      need === 0
+        ? `教練提示：打出「${TILE_NAMES[type]}」，它不在「${lesson.name}」的牌型裡。`
+        : `教練提示：打出多出來的「${TILE_NAMES[type]}」。`,
+      'info',
+      2500,
+    );
+    return;
+  }
   try {
     const id = chooseHintDiscard(view.hand, view.melds[meta.youSeat]?.length || 0);
     if (id == null) return;
@@ -1316,7 +1421,15 @@ function cycleSelection(delta) {
   if (!app.game) return;
   const { view, meta } = app.game;
   if (view.phase !== 'discard' || view.turn !== meta.youSeat || app.actionLock) return;
-  const ordered = orderedHand();
+  let ordered = orderedHand();
+  if (meta.academy?.mode === 'learn') {
+    if (view.selfActions?.canHu) {
+      audio.playSfx('error');
+      showToast(`你已經完成「${meta.academy.lesson.name}」了！按「自摸」胡牌吧。`, 'info', 2100);
+      return;
+    }
+    ordered = ordered.filter((id) => !isEssentialForLesson(view.hand, meta.academy.lesson.targetCounts, id));
+  }
   if (!ordered.length) return;
   const idx = app.selectedTileId != null ? ordered.indexOf(app.selectedTileId) : -1;
   const nextIdx = idx === -1 ? (delta > 0 ? 0 : ordered.length - 1) : (idx + delta + ordered.length) % ordered.length;
@@ -1448,6 +1561,44 @@ async function handleAction(action, el) {
       app.pendingCreate = true;
       if (wsSend({ type: 'solo:start', mode: 'team_practice' })) showLoading('正在召集明星隊友…');
       else app.pendingCreate = false;
+      return;
+    case 'open-academy':
+      if (app.pendingCreate) return;
+      app.modal = 'academy';
+      app.modalData = { mode: el.dataset.mode === 'easy' ? 'easy' : 'learn' };
+      renderModal();
+      if (audio.ctx) audio.playSfx('click');
+      return;
+    case 'academy-mode':
+      if (app.modal !== 'academy') return;
+      app.modalData = { mode: el.dataset.mode === 'easy' ? 'easy' : 'learn' };
+      renderModal();
+      if (audio.ctx) audio.playSfx('select');
+      return;
+    case 'start-academy': {
+      if (app.pendingCreate) return;
+      const lessonId = el.dataset.lesson || '';
+      const mode = el.dataset.mode === 'easy' ? 'easy' : 'learn';
+      if (!lessonId) return;
+      app.pendingCreate = true;
+      closeModal();
+      if (wsSend({ type: 'solo:start', mode, lessonId })) showLoading(mode === 'learn' ? '教練正在為你擺好大牌牌型…' : '好運正在醞釀…');
+      else app.pendingCreate = false;
+      return;
+    }
+    case 'open-academy-lesson':
+      if (!app.game?.meta?.academy) return;
+      app.modal = 'lesson';
+      renderModal();
+      if (audio.ctx) audio.playSfx('click');
+      return;
+    case 'academy-restart':
+      if (app.pendingCreate) return;
+      app.pendingCreate = true;
+      if (wsSend({ type: 'academy:restart' })) {
+        closeModal();
+        showLoading('正在重新擺好這一課的牌…');
+      } else app.pendingCreate = false;
       return;
     case 'create-room':
       if (app.pendingCreate) return;

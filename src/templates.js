@@ -10,6 +10,7 @@ import {
 } from './avatars.js';
 import { faceDataURL } from './tilefaces.js';
 import { TILE_NAMES, SEAT_WINDS } from '../shared/engine.mjs';
+import { LESSONS, getAcademyProgress } from '../shared/academy.mjs';
 
 export const TEAM_NAMES = ['青龍隊', '朱雀隊'];
 export const TEAM_CLASSES = ['jade', 'crimson'];
@@ -24,6 +25,9 @@ const TAI_ROWS = [
   ['門清', '+1'],
   ['自摸', '+1'],
   ['碰碰胡（全刻）', '+4'],
+  ['十三幺（特殊和牌）', '+32'],
+  ['大四喜', '+32'],
+  ['小四喜', '+16'],
   ['混一色', '+4'],
   ['清一色', '+8'],
   ['字一色', '+8'],
@@ -367,6 +371,33 @@ function guidePanel(app) {
   </article>`;
 }
 
+function academyBanner() {
+  const windShowcase = [27, 28, 29, 30].map((t) => miniTile(t, 'mini-tile--academy-show')).join('');
+  return `<section class="academy-banner" aria-labelledby="academy-banner-title">
+    <span class="academy-banner__halo" aria-hidden="true"></span>
+    <div class="academy-banner__copy">
+      <span class="eyebrow academy-banner__eyebrow"><i>NEW</i> 大牌學堂・BIG HAND LAB</span>
+      <h2 id="academy-banner-title">做大牌，先從學堂開始。</h2>
+      <p>十三幺、大四喜、大三元、字一色……教練陪你留牌、摸牌，一步步完成傳說中的大牌。</p>
+      <div class="academy-banner__chips"><span>十三幺 +32 台</span><span>大四喜 +32 台</span><span>大三元 +8 台</span><span>清一色 +8 台</span></div>
+    </div>
+    <div class="academy-banner__show" aria-hidden="true">
+      <span class="academy-banner__stamp">大牌<br>養成</span>
+      <div class="academy-banner__tiles">${windShowcase}</div>
+    </div>
+    <div class="academy-banner__actions">
+      <button type="button" class="btn btn--gold btn--lg academy-cta" data-action="open-academy" data-mode="learn">
+        <span class="academy-cta__main">${icon('book')} 學習模式 ${icon('arrow-right')}</span>
+        <small>教練陪你逐步完成</small>
+      </button>
+      <button type="button" class="btn btn--outline-gold btn--lg academy-cta" data-action="open-academy" data-mode="easy">
+        <span class="academy-cta__main">${icon('spark')} 簡易模式 ${icon('arrow-right')}</span>
+        <small>好運摸牌・輕鬆做大牌</small>
+      </button>
+    </div>
+  </section>`;
+}
+
 export function lobbyTemplate(app) {
   const u = app.user;
   return `<div class="app-shell lobby-shell">
@@ -376,7 +407,7 @@ export function lobbyTemplate(app) {
         <div class="lobby-welcome__copy">
           <span class="eyebrow">WELCOME BACK・星光牌桌</span>
           <h1>晚上好，<span>${esc(u.nickname)}</span><em>。</em></h1>
-          <p>牌桌已經熱好。今晚想單挑明星牌手，還是帶上隊友一起贏？</p>
+          <p>牌桌已經熱好。先到大牌學堂練成十三幺、大四喜，再上桌單挑明星或與隊友一起贏！</p>
         </div>
         <div class="quote-card">
           <span class="quote-card__mark">“</span>
@@ -384,6 +415,7 @@ export function lobbyTemplate(app) {
           <span class="quote-card__by">— 曼妮・優雅天后</span>
         </div>
       </section>
+      ${academyBanner()}
       <section class="mode-grid" aria-label="選擇玩法">
         ${soloModeCard()}
         ${practiceModeCard(u)}
@@ -400,6 +432,86 @@ export function lobbyTemplate(app) {
       <p>台灣 16 張麻將・3D 沉浸牌桌・原創場景配樂</p>
       <small>僅供娛樂，不涉及現金交易。請理性安排遊戲時間。</small>
     </footer>
+  </div>`;
+}
+
+// ------------------------------------------------------------------
+// 大牌學堂：選課與對局教練
+// ------------------------------------------------------------------
+function lessonHandHtml(lesson, extra = '', tileClass = 'mini-tile--lesson') {
+  return `<div class="lesson-hand ${extra}">${lesson.targetTypes.map((t) => miniTile(t, tileClass)).join('')}</div>`;
+}
+
+export function academyPickerHtml(mode = 'learn') {
+  const isLearn = mode !== 'easy';
+  const cards = LESSONS.map((l) => `<article class="lesson-card lesson-card--${l.accent}">
+    <div class="lesson-card__top"><span class="lesson-card__tier">${esc(l.tier)}</span><span class="lesson-card__tai">+${l.tai} 台</span></div>
+    <div class="lesson-card__title"><h3>${esc(l.name)}</h3><small>${esc(l.english)}</small></div>
+    <p class="lesson-card__desc">${esc(l.description)}</p>
+    ${lessonHandHtml(l, 'lesson-hand--card')}
+    <p class="lesson-card__goal">${esc(l.goal)}</p>
+    <button type="button" class="btn ${isLearn ? 'btn--gold' : 'btn--outline-gold'} btn--sm lesson-card__start" data-action="start-academy" data-lesson="${l.id}" data-mode="${isLearn ? 'learn' : 'easy'}"><span>${isLearn ? '教練帶我練' : '好運開牌'}・${esc(l.name)}</span>${icon('arrow-right')}</button>
+  </article>`).join('');
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-card academy-picker" role="dialog" aria-modal="true" aria-labelledby="academy-picker-title">
+      <button type="button" class="modal-close" data-action="close-modal" aria-label="關閉大牌學堂">${icon('close')}</button>
+      <div class="modal-heading academy-picker__head"><span class="eyebrow">BIG HAND LAB・大牌學堂</span><h2 id="academy-picker-title">${isLearn ? '選一副大牌，教練陪你完成。' : '選一副大牌，輕鬆做做看。'}</h2><p>${isLearn ? '學習模式會鎖住目標需要的牌，只讓你打出多餘的牌；好運摸牌會送來缺少的目標牌，教你一步步湊成夢幻大牌。' : '簡易模式不鎖牌、明星只陪打；好運摸牌會盡量補齊目標，想怎麼打都由你決定。'}</p></div>
+      <div class="academy-mode-switch" role="tablist" aria-label="選擇模式">
+        <button type="button" role="tab" aria-selected="${isLearn}" class="${isLearn ? 'is-active' : ''}" data-action="academy-mode" data-mode="learn"><span class="academy-mode-switch__badge">${icon('book')}</span><b>學習模式</b><small>教練帶路・必要牌自動保留</small></button>
+        <button type="button" role="tab" aria-selected="${!isLearn}" class="${!isLearn ? 'is-active' : ''}" data-action="academy-mode" data-mode="easy"><span class="academy-mode-switch__badge">${icon('spark')}</span><b>簡易模式</b><small>自由出牌・好運摸牌輕鬆做大牌</small></button>
+      </div>
+      <div class="lesson-grid">${cards}</div>
+      <div class="academy-picker__note">${icon('info')} 學堂與簡易模式不設吃、碰、槓；三位明星只陪打，不會胡牌。完成的大牌照常計台、結算雀幣與戰績。</div>
+    </div>
+  </div>`;
+}
+
+export function academyCoachHtml({ view, meta }) {
+  const academy = meta.academy;
+  if (!academy) return '';
+  const lesson = academy.lesson;
+  const isLearn = academy.mode === 'learn';
+  const progress = getAcademyProgress(view.hand || [], lesson.targetCounts);
+  const canHu = !!view.selfActions?.canHu;
+  const pct = progress.total ? Math.round((progress.matched / progress.total) * 100) : 0;
+  const missingCounts = new Map();
+  for (const t of progress.missing) missingCounts.set(t, (missingCounts.get(t) || 0) + 1);
+  const missingText = [...missingCounts.entries()].map(([t, n]) => `${TILE_NAMES[t]}${n > 1 ? `×${n}` : ''}`).join('、');
+  const statusText = canHu
+    ? '大牌已經成形！按「自摸」胡牌，收下這份大牌。'
+    : missingText
+      ? `還缺 ${progress.missing.length} 張：${missingText}`
+      : '把多餘的牌打掉，再接再厲。';
+  return `<div class="modal-backdrop" data-action="modal-backdrop">
+    <div class="modal-card academy-coach-card ${isLearn ? 'academy-coach-card--learn' : 'academy-coach-card--easy'}" role="dialog" aria-modal="true" aria-labelledby="academy-coach-title">
+      <button type="button" class="modal-close" data-action="close-modal" aria-label="關閉教練目標卡">${icon('close')}</button>
+      <span class="eyebrow">BIG HAND LAB・大牌學堂・${isLearn ? '學習模式' : '簡易模式'}</span>
+      <div class="academy-coach__title">
+        <div><span class="academy-coach__kicker">${esc(lesson.tier)}・${esc(lesson.english)}</span><h2 id="academy-coach-title">目標：${esc(lesson.name)}</h2><p>${esc(lesson.goal)}</p></div>
+        <span class="academy-coach__seal"><small>大牌台數</small><b>+${lesson.tai}</b><small>台起</small></span>
+      </div>
+      <div class="academy-coach__progress ${canHu ? 'is-ready' : ''}">
+        <div class="academy-coach__progress-copy"><span>${canHu ? '大牌達成！' : '目標掌握度'}</span><b>${progress.matched} / ${progress.total} 張</b></div>
+        <div class="academy-coach__bar"><i style="width:${pct}%"></i></div>
+        <p>${esc(statusText)}</p>
+      </div>
+      <section class="academy-coach__target">
+        <div class="result-section-label"><span>目標牌型・17 張</span><small>${esc(lesson.ruleNote)}</small></div>
+        ${lessonHandHtml(lesson, 'lesson-hand--coach', 'mini-tile--coach')}
+      </section>
+      <div class="academy-coach__columns">
+        <section class="academy-coach__tips"><h3>${icon('book')} 教練的三步提示</h3><ol class="academy-tips">${lesson.tips.map((tip, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span><p>${esc(tip)}</p></li>`).join('')}</ol></section>
+        <section class="academy-coach__mode"><h3>${icon('spark')} ${isLearn ? '學習模式' : '簡易模式'}怎麼玩</h3>
+          <p>${isLearn ? '教練會鎖住目標需要的牌：手上該牌型的張數不超過目標張數時，系統會提醒你先留著，只能打出多餘或普通的牌。' : '所有牌都可以打，沒有鎖牌。好運摸牌會盡量送來你仍缺少的目標牌；打錯了也可以重新開始這一課。'}</p>
+          <p>明星陪練不會胡牌，也不會吃、碰、槓；你只需要專心摸牌、留牌、打牌，湊好 17 張後按「自摸」即可。</p>
+          <p class="academy-coach__tip">${icon('tip')} 按「提示」或 <kbd>H</kbd>，教練會替你挑一張最該打出的牌。</p>
+        </section>
+      </div>
+      <div class="modal-actions academy-coach__actions">
+        <button type="button" class="btn btn--outline-gold" data-action="academy-restart">${icon('rotate')} 重新開始這一課</button>
+        <button type="button" class="btn btn--gold" data-action="close-modal"><span>繼續做牌</span>${icon('arrow-right')}</button>
+      </div>
+    </div>
   </div>`;
 }
 
@@ -521,6 +633,7 @@ export function gameShellTemplate() {
       </div>
       <div class="game-topbar__center" id="game-round-info"></div>
       <div class="game-topbar__right">
+        <button class="top-text-btn academy-top-btn hidden" id="academy-top-btn" data-action="open-academy-lesson" title="大牌目標與教練提示" aria-label="大牌目標與教練提示">${icon('crown')}<span class="top-text-btn__label">大牌目標</span></button>
         <button class="top-icon-btn" data-action="reset-camera" title="重置視角" aria-label="重置視角">${icon('rotate')}</button>
         <button class="top-text-btn" data-action="open-rules" title="玩法規則" aria-label="玩法規則">${icon('book')}<span class="top-text-btn__label">玩法</span></button>
         <button class="top-text-btn top-text-btn--danger" data-action="leave-table" title="離開牌桌" aria-label="離開牌桌">${icon('exit')}<span class="top-text-btn__label">離開牌桌</span></button>
@@ -530,6 +643,7 @@ export function gameShellTemplate() {
     <div class="seat-hud seat-hud--left" id="hud-left"></div>
     <div class="seat-hud seat-hud--right" id="hud-right"></div>
     <div class="me-hud" id="hud-me"></div>
+    <div class="academy-goal hidden" id="academy-goal"></div>
     <div class="event-toast" id="event-toast" role="status" aria-live="polite"></div>
     <div class="call-banner" id="call-banner" aria-hidden="true"></div>
     <div class="action-bar" id="action-bar"></div>
@@ -562,16 +676,22 @@ export function resultTemplate({ view, meta, room, myId }) {
   const winTeam = !isDraw ? r.winner % 2 : -1;
   const myTeamWon = !isDraw && teamMode && winTeam === myTeam;
   const iWon = !isDraw && r.winner === mySeat;
+  const academy = meta.academy || null;
+  const academyLesson = academy?.lesson || null;
+  const academyMode = academy?.mode || null;
 
   let headline;
   let kicker;
   let heroAvatar = '';
   if (isDraw) {
     headline = '流局';
-    kicker = '牌牆已盡，這局無人胡牌。莊家續莊，下一局再戰。';
+    kicker = academy ? '差一點點！大牌還沒成形，再練一次就能完成。' : '牌牆已盡，這局無人胡牌。莊家續莊，下一局再戰。';
     heroAvatar = `<span class="result-draw-sigil">和</span>`;
   } else {
-    if (teamMode) {
+    if (academy && iWon) {
+      headline = `${academyLesson.name}・達成！`;
+      kicker = `自摸完成大牌・本局 ${r.tai} 台・${academyMode === 'learn' ? '學習模式' : '簡易模式'}`;
+    } else if (teamMode) {
       headline = `${TEAM_NAMES[winTeam]} 勝出`;
       kicker = `${winner.name} ${r.winType === 'zimo' ? '自摸' : `胡了 ${from.name} 的牌`}・共 ${r.tai} 台`;
     } else if (iWon) {
@@ -641,28 +761,29 @@ export function resultTemplate({ view, meta, room, myId }) {
   } else if (online && host) {
     actions = `<button class="btn btn--gold btn--lg" data-action="next-hand"><span>再來一局</span>${icon('arrow-right')}</button><button class="btn btn--danger-ghost result-leave" data-action="result-close">結束牌房</button>`;
   } else {
-    actions = `<button class="btn btn--gold btn--lg" data-action="next-hand"><span>再來一局</span>${icon('arrow-right')}</button><button class="btn btn--danger-ghost result-leave" data-action="result-leave">返回大廳</button>`;
+    actions = `<button class="btn btn--gold btn--lg" data-action="next-hand"><span>${academy ? '再練一次' : '再來一局'}</span>${icon('arrow-right')}</button><button class="btn btn--danger-ghost result-leave" data-action="result-leave">返回大廳</button>`;
   }
 
   const sparks = !isDraw
-    ? Array.from({ length: 14 }, (_, i) => `<i class="spark" style="--x:${(i * 37 + 7) % 100}%;--d:${(i % 7) * 0.18 + 0.1}s;--s:${0.7 + (i % 5) * 0.22};--r:${i * 31}deg"></i>`).join('')
+    ? Array.from({ length: academy ? 20 : 14 }, (_, i) => `<i class="spark" style="--x:${(i * 37 + 7) % 100}%;--d:${(i % 7) * 0.18 + 0.1}s;--s:${0.7 + (i % 5) * 0.22};--r:${i * 31}deg"></i>`).join('')
     : '';
+  const highlight = !isDraw ? [...r.breakdown].sort((a, b) => b.tai - a.tai)[0] : null;
 
   return `<div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="result-sparks" aria-hidden="true">${sparks}</div>
-    <div class="result-card ${teamMode ? 'result-card--team' : ''}">
+    <div class="result-card ${teamMode ? 'result-card--team' : ''} ${academy ? 'result-card--academy' : ''}">
       <button class="modal-close result-close-x" data-action="hide-result" aria-label="關閉結算，查看牌桌">${icon('close')}</button>
       <div class="result-head">
         ${heroAvatar}
         <div class="result-head__copy">
-          <span class="eyebrow">ROUND RESULT・第 ${view.handNo} 局結算${teamMode ? '・2v2 組隊' : ''}</span>
+          <span class="eyebrow">ROUND RESULT・第 ${view.handNo} 局結算${teamMode ? '・2v2 組隊' : academy ? `・大牌學堂・${academyMode === 'learn' ? '學習模式' : '簡易模式'}` : ''}</span>
           <h2 id="result-title">${esc(headline)}</h2>
           <p>${esc(kicker)}</p>
           <div class="result-chips">
-            ${!isDraw ? `<span class="result-chip result-chip--gold">${icon('spark')} ${esc(r.breakdown[0]?.name || '胡牌')}</span>` : ''}
+            ${!isDraw ? `<span class="result-chip result-chip--gold">${icon('spark')} ${esc(highlight?.name || '胡牌')} +${highlight?.tai || 0} 台</span>` : ''}
             ${teamMode && !isDraw ? `<span class="result-chip">${myTeamWon ? '我方勝出・共享勝場' : '下局再戰・默契升級'}</span>` : ''}
-            ${!teamMode && !isDraw ? `<span class="result-chip">${iWon ? '漂亮的一手！' : '勝負乃兵家常事'}</span>` : ''}
-            ${isDraw ? '<span class="result-chip">莊家續莊</span>' : ''}
+            ${!teamMode && !isDraw ? `<span class="result-chip">${academy ? (iWon ? (academyMode === 'learn' ? '學習模式・教練認證' : '簡易模式・好運達成') : '大牌照常計台・總結算') : iWon ? '漂亮的一手！' : '勝負乃兵家常事'}</span>` : ''}
+            ${isDraw ? `<span class="result-chip">${academy ? '再挑戰一次' : '莊家續莊'}</span>` : ''}
           </div>
         </div>
       </div>
@@ -682,7 +803,7 @@ export function resultTemplate({ view, meta, room, myId }) {
         </div>
       </div>
       <div class="result-footer">
-        <p class="result-footnote">${isDraw ? '牌牆已盡，本局流局。' : online ? '下一局由房主開啟，牌局與分數將自動延續。' : '下一局會保留累積分數，莊家依規則輪替。'}</p>
+        <p class="result-footnote">${isDraw ? (academy ? '大牌還沒成形，再練一次一定行！' : '牌牆已盡，本局流局。') : online ? '下一局由房主開啟，牌局與分數將自動延續。' : academy ? (academyMode === 'learn' ? '下一局會再次為你準備這份教案；按「大牌目標」可隨時查看提示。' : '下一局好運摸牌會再次為你準備這份大牌目標。') : '下一局會保留累積分數，莊家依規則輪替。'}</p>
         <div class="result-actions">${actions}</div>
       </div>
       <button class="result-look-table" data-action="hide-result">先看看牌桌</button>
@@ -699,15 +820,19 @@ export function rulesModalHtml() {
       <button class="modal-close" data-action="close-modal" aria-label="關閉玩法說明">${icon('close')}</button>
       <div class="modal-heading"><span class="eyebrow">HOUSE RULES</span><h2 id="rules-title">台灣 16 張麻雀・玩法速成</h2><p>五副面子加一對眼睛。看一遍就能上桌，碰、槓、胡一次搞懂。</p></div>
       <div class="rules-grid">
-        <section class="rule-block"><span class="rule-num">01</span><h3>目標</h3><p>每人 16 張，莊家 17 張。輪流摸一張、打一張，湊成「五副面子＋一對眼睛」即可胡牌。面子可以是刻子（三張相同）或順子（同花色連續三張）。</p></section>
-        <section class="rule-block"><span class="rule-num">02</span><h3>吃、碰、槓</h3><ul><li><b>吃</b>：只能吃上家打出的牌，湊成順子。</li><li><b>碰</b>：任何一家打出你手上的對子，即可碰成刻子。</li><li><b>槓</b>：暗槓、加槓、明槓都可，補一張牌後繼續打。</li><li><b>優先順序</b>：胡 ＞ 槓 ＞ 碰 ＞ 吃；多家可胡時，以離出牌者最近的下家優先。</li></ul></section>
+        <section class="rule-block"><span class="rule-num">01</span><h3>目標</h3><p>每人 16 張，莊家 17 張。輪流摸一張、打一張，湊成「五副面子＋一對眼睛」即可胡牌。面子可以是刻子（三張相同）或順子（同花色連續三張）。特殊和牌<b>十三幺</b>：13 種么九與字牌每種至少一張，共 17 張（其中 4 張可重複），不須組成面子。</p></section>
+        <section class="rule-block"><span class="rule-num">02</span><h3>吃、碰、槓</h3><ul><li><b>吃</b>：只能吃上家打出的牌，湊成順子。</li><li><b>碰</b>：任何一家打出你手上的對子，即可碰成刻子。</li><li><b>槓</b>：暗槓、加槓、明槓都可，補一張牌後繼續打。</li><li><b>優先順序</b>：胡 ＞ 槓 ＞ 碰 ＞ 吃；多家可胡時，以離出牌者最近的下家優先。</li><li><b>大牌學堂</b>：學習模式與簡易模式不設吃、碰、槓，明星只陪打，讓你把牌做成大牌。</li></ul></section>
         <section class="rule-block"><span class="rule-num">03</span><h3>操作</h3><ul><li>點擊手牌抬起，再點一次或按「打出」。鍵盤 <kbd>←</kbd> <kbd>→</kbd> 選牌、<kbd>Enter</kbd> 打出、<kbd>Esc</kbd> 取消。</li><li>拖曳桌面可微調視角；雙擊桌面或右上角按鈕可重置視角。</li><li>新手可按「提示」，讓 AI 幫你挑一張好牌。</li></ul></section>
         <section class="rule-block"><span class="rule-num">04</span><h3>2v2 組隊</h3><p>東席、西席為<b class="text-jade">青龍隊</b>；南席、北席為<b class="text-crimson">朱雀隊</b>。團隊比分為兩位隊友分數相加：隊友胡牌，你也共享勝場。組隊模式<b>不可胡隊友打出的牌</b>（仍可碰、槓、吃），避免團隊分數互相抵銷。流局或莊家胡牌時莊家連莊，否則莊家輪往下家。</p></section>
+      </div>
+      <div class="academy-rule-callout">
+        <span class="academy-rule-callout__icon">${icon('crown')}</span>
+        <div><b>大牌學堂・學習模式／簡易模式</b><p>從大廳的「大牌學堂」選十三幺、大四喜、小四喜、大三元、字一色或清一色。學習模式會鎖住目標需要的牌並逐步提示；簡易模式不鎖牌，好運摸牌仍會盡量補齊目標。兩種模式都不設吃、碰、槓，明星只陪打、不會胡牌；完成的大牌照常計台、結算雀幣與戰績。</p></div>
       </div>
       <div class="tai-section">
         <div class="tai-section__head"><h3>台數表</h3><span>本局台數 ＝ 下列各項相加</span></div>
         <div class="tai-grid">${TAI_ROWS.map(([n, t]) => `<span><b>${esc(n)}</b><em>${esc(t)}</em></span>`).join('')}</div>
-        <p class="rule-note">計分：自摸時其餘三家各付「台數」；胡他人打出的牌時，放炮者付「台數」。門清自摸 +3 已含門清與自摸，不重複計。本桌不設花牌、搶槓與一炮多響；僅供娛樂，不涉及現金交易。</p>
+        <p class="rule-note">計分：自摸時其餘三家各付「台數」；胡他人打出的牌時，放炮者付「台數」。門清自摸 +3 已含門清與自摸，不重複計。十三幺為特殊和牌，只加門清／自摸、天胡與海底／河底；大四喜與小四喜不重複計，且不另計圈風刻、門風刻。本桌不設花牌、搶槓與一炮多響；僅供娛樂，不涉及現金交易。</p>
       </div>
       <div class="modal-actions"><button class="btn btn--gold" data-action="close-modal">知道了，回牌桌 ${icon('arrow-right')}</button></div>
     </div>

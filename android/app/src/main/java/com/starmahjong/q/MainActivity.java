@@ -145,9 +145,11 @@ public class MainActivity extends Activity {
     /** 提供給網頁 JS 的本機能力。所有存檔只寫入本 App 的私有 SharedPreferences。 */
     private static final class QBridge {
         private final Context context;
+        private final Activity activity;
 
-        QBridge(Context context) {
-            this.context = context.getApplicationContext();
+        QBridge(Activity activity) {
+            this.activity = activity;
+            this.context = activity.getApplicationContext();
         }
 
         @JavascriptInterface
@@ -187,11 +189,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void finishApp() {
-            if (context instanceof Activity) {
-                ((Activity) context).runOnUiThread(() -> ((Activity) context).finish());
-            } else {
-                Log.d(TAG, "finishApp requested");
-            }
+            activity.runOnUiThread(() -> {
+                if (!activity.isFinishing()) activity.finish();
+            });
         }
 
         @JavascriptInterface
